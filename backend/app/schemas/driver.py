@@ -20,3 +20,10 @@ class DriverResponse(DriverBase):
 
   class Config:
     from_attributes = True
+
+
+class DriverListResponse(BaseModel):
+  items: list[DriverResponse]
+  total: int
+  limit: int
+  offset: int

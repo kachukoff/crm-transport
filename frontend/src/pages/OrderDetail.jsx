@@ -34,15 +34,19 @@ function OrderDetail() {
     queryFn: () => api.get(`/orders/${id}`),
   });
 
-  const { data: drivers = [] } = useQuery({
+  const { data: driversData } = useQuery({
     queryKey: ['drivers'],
-    queryFn: () => api.get('/drivers/'),
+    queryFn: () => api.get('/drivers/?limit=100'),
+  });
+  
+  const drivers = driversData?.items ?? [];
+
+  const { data: vehiclesData } = useQuery({ 
+    queryKey: ['vehicles'],
+    queryFn: () => api.get('/vehicles/?limit=100'),
   });
 
-  const { data: vehicles = [] } = useQuery({
-    queryKey: ['vehicles'],
-    queryFn: () => api.get('/vehicles/'),
-  });
+  const vehicles = vehiclesData?.items ?? [];
 
   const updateStatus = useMutation({
     mutationFn: (newStatus) => api.patch(`/orders/${id}/status`, { status: newStatus }),

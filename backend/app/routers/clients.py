@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from app.database import get_db
 from app.models.client import Client
 from app.models.order import Order
-from app.schemas.client import ClientCreate, ClientResponse
+from app.schemas.client import ClientCreate, ClientListResponse, ClientResponse
 from pydantic import BaseModel
 from typing import Optional
 from app.dependencies import require_staff
@@ -22,10 +22,61 @@ async def create_client(client: ClientCreate, db: AsyncSession = Depends(get_db)
     return db_client
 
 
-@router.get("/", response_model=list[ClientResponse])
-async def get_clients(db: AsyncSession = Depends(get_db)):  # <-- переименовали
-    result = await db.execute(select(Client))
-    return result.scalars().all()
+@router.get("/", response_model=ClientListResponse)
+async def get_clients(
+    search: str | None = Query(None, max_length=100),
+    client_type: str | None = Query(None, alias="type"),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    sort_by: str = Query("id"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$"),
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(Client)
+
+    if client_type:
+        query = query.where(Client.type == client_type)
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        query = query.where(
+            or_(
+                Client.name.ilike(pattern),
+                Client.inn.ilike(pattern),
+                Client.contact_person.ilike(pattern),
+                Client.phone.ilike(pattern),
+                Client.email.ilike(pattern),
+            )
+        )
+
+    count_query = select(func.count()).select_from(query.order_by(None).subquery())
+    total = (await db.execute(count_query)).scalar_one()
+
+    sort_columns = {
+        "id": Client.id,
+        "name": Client.name,
+        "type": Client.type,
+        "inn": Client.inn,
+        "contact": Client.contact_person,
+        "phone": Client.phone,
+    }
+    sort_column = sort_columns.get(sort_by, Client.id)
+    order_clause = (
+        sort_column.asc().nulls_last()
+        if sort_order == "asc"
+        else sort_column.desc().nulls_last()
+    )
+
+    result = await db.execute(
+        query.order_by(order_clause).offset(offset).limit(limit)
+    )
+
+    return ClientListResponse(
+        items=result.scalars().all(),
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{client_id}", response_model=ClientResponse)

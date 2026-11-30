@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import UserCreate, UserListResponse, UserResponse
 from app.security import hash_password
 from app.dependencies import require_admin  # <-- импорт
 from pydantic import BaseModel
@@ -32,10 +32,61 @@ async def create_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
     return db_user
 
 
-@router.get("/", response_model=list[UserResponse])
-async def get_users(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User))
-    return result.scalars().all()
+@router.get("/", response_model=UserListResponse)
+async def get_users(
+    search: str | None = Query(None, max_length=100),
+    role: str | None = Query(None),
+    is_active: bool | None = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    sort_by: str = Query("id"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$"),
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(User)
+
+    if role:
+        query = query.where(User.role == role)
+
+    if is_active is not None:
+        query = query.where(User.is_active == is_active)
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        query = query.where(
+            or_(
+                User.full_name.ilike(pattern),
+                User.email.ilike(pattern),
+            )
+        )
+
+    count_query = select(func.count()).select_from(query.order_by(None).subquery())
+    total = (await db.execute(count_query)).scalar_one()
+
+    sort_columns = {
+        "id": User.id,
+        "name": User.full_name,
+        "email": User.email,
+        "role": User.role,
+        "status": User.is_active,
+    }
+    sort_column = sort_columns.get(sort_by, User.id)
+    order_clause = (
+        sort_column.asc().nulls_last()
+        if sort_order == "asc"
+        else sort_column.desc().nulls_last()
+    )
+
+    result = await db.execute(
+        query.order_by(order_clause).offset(offset).limit(limit)
+    )
+
+    return UserListResponse(
+        items=result.scalars().all(),
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{user_id}", response_model=UserResponse)

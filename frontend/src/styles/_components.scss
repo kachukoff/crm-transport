@@ -739,6 +739,46 @@
   }
 }
 
+.sort-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+
+    .sort-th__icon {
+      opacity: 0.9;
+    }
+  }
+
+  &.is-active {
+    color: var(--color-primary);
+
+    .sort-th__icon {
+      color: var(--color-primary);
+      opacity: 1;
+    }
+  }
+}
+
+.sort-th__icon {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  transition: opacity $transition-fast, color $transition-fast;
+}
+
 @media (max-width: 600px) {
   .driver-select--auto {
     width: 100%;

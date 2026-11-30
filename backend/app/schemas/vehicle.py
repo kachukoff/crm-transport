@@ -11,8 +11,10 @@ class VehicleBase(BaseModel):
   capacity_kg: Optional[int] = None
   status: str = "available"
 
+
 class VehicleCreate(VehicleBase):
   pass
+
 
 class VehicleResponse(VehicleBase):
   id: int
@@ -20,3 +22,10 @@ class VehicleResponse(VehicleBase):
 
   class Config:
     from_attributes = True
+
+
+class VehicleListResponse(BaseModel):
+  items: list[VehicleResponse]
+  total: int
+  limit: int
+  offset: int

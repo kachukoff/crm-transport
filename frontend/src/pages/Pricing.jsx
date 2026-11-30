@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
 import Modal from '../components/Modal';
+import DropdownSelect from '../components/DropdownSelect';
 import ErrorMessage from '../components/ErrorMessage';
+import SortableTh from '../components/SortableTh';
 import { formatCurrency } from '../lib/format';
 import { VEHICLE_TYPES, getVehicleTypeLabel } from '../lib/vehicle';
+
+const PER_PAGE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_PER_PAGE = 20;
 
 function Pricing() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -23,10 +29,35 @@ function Pricing() {
     price_per_kg: '',
   });
 
-  const { data: pricing = [], isLoading, error } = useQuery({
-    queryKey: ['pricing'],
-    queryFn: () => api.get('/pricing/'),
+  const search = searchParams.get('search') || '';
+  const typeFilter = searchParams.get('type') || '';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const perPageParam = Number(searchParams.get('per_page'));
+  const perPage = PER_PAGE_OPTIONS.includes(perPageParam) ? perPageParam : DEFAULT_PER_PAGE;
+  const sortBy = searchParams.get('sort_by') || 'id';
+  const sortOrder = searchParams.get('sort_order') === 'asc' ? 'asc' : 'desc';
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['pricing', { search, typeFilter, page, perPage, sortBy, sortOrder }],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        limit: String(perPage),
+        offset: String((page - 1) * perPage),
+      });
+
+      if (search) params.set('search', search);
+      if (typeFilter) params.set('type', typeFilter);
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
+
+      return api.get(`/pricing/?${params.toString()}`);
+    },
+    placeholderData: (previousData) => previousData,
   });
+
+  const pricing = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const createPricing = useMutation({
     mutationFn: (newPricing) => api.post('/pricing/', newPricing),
@@ -36,6 +67,45 @@ function Pricing() {
       setFormData({ vehicle_type: 'gazelle', base_rate: '', price_per_km: '', price_per_kg: '' });
     },
   });
+
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
+
+  const goToPage = (nextPage) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (nextPage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(nextPage));
+    }
+
+    setSearchParams(next);
+  };
+
+  const handleSort = (field) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (sortBy === field) {
+      next.set('sort_order', sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      next.set('sort_by', field);
+      next.set('sort_order', 'asc');
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -53,16 +123,45 @@ function Pricing() {
   return (
     <>
       <div className="toolbar">
-        <input className="input toolbar__search" type="search" placeholder={t('pricing.searchPlaceholder')}
-          aria-label={t('pricing.searchPlaceholder')} />
-        <select className="select select--auto" aria-label={t('pricing.allTypes')}>
-          <option value="">{t('pricing.allTypes')}</option>
-          <option value="gazelle">{t('vehicleTypes.gazelle')}</option>
-          <option value="medium">{t('vehicleTypes.medium')}</option>
-          <option value="truck">{t('vehicleTypes.truck')}</option>
-          <option value="refrigerator">{t('vehicleTypes.refrigerator')}</option>
-        </select>
+        <input
+          className="input toolbar__search"
+          type="search"
+          placeholder={t('pricing.searchPlaceholder')}
+          aria-label={t('pricing.searchPlaceholder')}
+          value={search}
+          onChange={(e) => updateFilter('search', e.target.value)}
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={VEHICLE_TYPES.map(type => ({
+            value: type,
+            label: t(`vehicleTypes.${type}`),
+          }))}
+          value={typeFilter}
+          onChange={(value) => updateFilter('type', value)}
+          placeholder={t('pricing.allTypes')}
+          emptyLabel={t('pricing.allTypes')}
+          ariaLabel={t('pricing.allTypes')}
+          allowEmpty
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={PER_PAGE_OPTIONS.map(value => ({
+            value: String(value),
+            label: String(value),
+          }))}
+          value={String(perPage)}
+          onChange={(value) => updateFilter('per_page', value)}
+          placeholder={String(perPage)}
+          ariaLabel={t('pricing.perPage')}
+        />
+
         <div className="toolbar__spacer" />
+
         {user?.role === 'admin' && (
           <button className="btn btn--primary" onClick={() => setIsModalOpen(true)}>
             {t('pricing.add')}
@@ -74,10 +173,10 @@ function Pricing() {
         <table className="table">
           <thead>
             <tr>
-              <th>{t('pricing.table.vehicleType')}</th>
-              <th>{t('pricing.table.baseRate')}</th>
-              <th>{t('pricing.table.perKm')}</th>
-              <th>{t('pricing.table.perKg')}</th>
+              <SortableTh label={t('pricing.table.vehicleType')} field="vehicleType" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('pricing.table.baseRate')} field="baseRate" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('pricing.table.perKm')} field="perKm" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('pricing.table.perKg')} field="perKg" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
             </tr>
           </thead>
           <tbody>
@@ -101,6 +200,49 @@ function Pricing() {
             )}
           </tbody>
         </table>
+
+        {total > 0 && (
+          <div className="pagination">
+            <span>
+              {t('pricing.showing', {
+                from: (page - 1) * perPage + 1,
+                to: Math.min(page * perPage, total),
+                total,
+              })}
+            </span>
+
+            <div className="pagination__controls">
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+              >
+                {t('pricing.prev')}
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(pageNumber => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={`pagination__btn${pageNumber === page ? ' is-active' : ''}`}
+                  onClick={() => goToPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+              >
+                {t('pricing.next')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={t('pricing.modal.title')}>
@@ -155,10 +297,10 @@ function Pricing() {
 
           <div className="form-group" style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
             <button type="button" className="btn btn--secondary" onClick={() => setIsModalOpen(false)}>
-              {t('common.cancel')}
+              {t('pricing.modal.cancel')}
             </button>
             <button type="submit" className="btn btn--primary" disabled={createPricing.isPending}>
-              {createPricing.isPending ? t('common.saving') : t('common.create')}
+              {createPricing.isPending ? t('pricing.modal.saving') : t('pricing.modal.create')}
             </button>
           </div>
         </form>

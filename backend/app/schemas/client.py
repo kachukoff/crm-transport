@@ -21,3 +21,10 @@ class ClientResponse(ClientBase):
 
   class Config:
     from_attributes = True
+
+
+class ClientListResponse(BaseModel):
+  items: list[ClientResponse]
+  total: int
+  limit: int
+  offset: int

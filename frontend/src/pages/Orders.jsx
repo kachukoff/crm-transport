@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
+import SortableTh from '../components/SortableTh';
 import DriverSelect from '../components/DriverSelect';
 import DropdownSelect from '../components/DropdownSelect';
 import ErrorMessage from '../components/ErrorMessage';
@@ -38,11 +39,13 @@ function Orders() {
   const statusFilter = searchParams.get('status') || '';
   const driverFilter = searchParams.get('driver') || '';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const sortBy = searchParams.get('sort_by') || 'id';
+  const sortOrder = searchParams.get('sort_order') === 'asc' ? 'asc' : 'desc';
   const perPageParam = Number(searchParams.get('per_page'));
   const perPage = PER_PAGE_OPTIONS.includes(perPageParam) ? perPageParam : DEFAULT_PER_PAGE;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['orders', { search, statusFilter, driverFilter, page, perPage }],
+    queryKey: ['orders', { search, statusFilter, driverFilter, page, perPage, sortBy, sortOrder }],
     queryFn: () => {
       const params = new URLSearchParams({
         limit: String(perPage),
@@ -52,7 +55,8 @@ function Orders() {
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (driverFilter) params.set('driver_id', driverFilter);
-
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
       return api.get(`/orders/?${params.toString()}`);
     },
     placeholderData: (previousData) => previousData,
@@ -62,20 +66,22 @@ function Orders() {
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
 
-  const { data: clients = [] } = useQuery({
+  const { data: clientsData } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => api.get('/clients/'),
+    queryFn: () => api.get('/clients/?limit=100'),
   });
 
   const { data: routes = [] } = useQuery({
     queryKey: ['routes'],
     queryFn: () => api.get('/routes/'),
   });
+  const clients = clientsData?.items ?? [];
 
-  const { data: drivers = [] } = useQuery({
+  const { data: driversData } = useQuery({
     queryKey: ['drivers'],
-    queryFn: () => api.get('/drivers/'),
+    queryFn: () => api.get('/drivers/?limit=100'),
   });
+  const drivers = driversData?.items ?? [];
 
   const createOrder = useMutation({
     mutationFn: (newOrder) => api.post('/orders/', newOrder),
@@ -108,6 +114,20 @@ function Orders() {
       next.set('page', String(nextPage));
     }
 
+    setSearchParams(next);
+  };
+
+  const handleSort = (field) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (sortBy === field) {
+      next.set('sort_order', sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      next.set('sort_by', field);
+      next.set('sort_order', 'asc');
+    }
+
+    next.delete('page');
     setSearchParams(next);
   };
 
@@ -190,14 +210,14 @@ function Orders() {
         <table className="table">
           <thead>
             <tr>
-              <th>{t('orders.table.number')}</th>
-              <th>{t('orders.table.client')}</th>
-              <th>{t('orders.table.route')}</th>
-              <th>{t('orders.table.driver')}</th>
-              <th>{t('orders.table.vehicle')}</th>
-              <th>{t('orders.table.status')}</th>
-              <th>{t('orders.table.price')}</th>
-              <th>{t('orders.table.date')}</th>
+              <SortableTh label={t('orders.table.number')} field="id" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.client')} field="client" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.route')} field="route" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.driver')} field="driver" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.vehicle')} field="vehicle" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.status')} field="status" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.price')} field="price" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('orders.table.date')} field="date" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
             </tr>
           </thead>
           <tbody>

@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException,  Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from app.database import get_db
 from app.models.driver import Driver
 from app.models.order import Order
 from app.models.vehicle import Vehicle
-from app.schemas.driver import DriverCreate, DriverResponse
+from app.schemas.driver import DriverCreate, DriverListResponse, DriverResponse
 from pydantic import BaseModel
 from typing import Optional
 from app.dependencies import require_staff
@@ -23,36 +23,87 @@ async def create_driver(driver: DriverCreate, db: AsyncSession = Depends(get_db)
     return db_driver
 
 
-@router.get("/", response_model=list[DriverResponse])
-async def get_drivers(db: AsyncSession = Depends(get_db)):
-    # Делаем запрос с JOIN, чтобы подтянуть машины из активных заказов
-    query = (
-        select(Driver, Vehicle.plate_number)
-        .outerjoin(
-            Order,
-            (Order.driver_id == Driver.id) &
-            (Order.status.in_(['assigned', 'in_progress'])) &
-            # Ищем машину только для водителей, которые на смене!
-            (Driver.status.in_(['available', 'on_route']))
+@router.get("/", response_model=DriverListResponse)
+async def get_drivers(
+    search: str | None = Query(None, max_length=100),
+    driver_status: str | None = Query(None, alias="status"),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    sort_by: str = Query("id"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$"),
+    db: AsyncSession = Depends(get_db),
+):
+    filters = []
+
+    if driver_status:
+        filters.append(Driver.status == driver_status)
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Driver.full_name.ilike(pattern),
+                Driver.phone.ilike(pattern),
+                Driver.license_number.ilike(pattern),
+            )
         )
-        .outerjoin(Vehicle, Order.vehicle_id == Vehicle.id)
+
+    count_query = select(func.count()).select_from(Driver)
+    if filters:
+        count_query = count_query.where(*filters)
+    total = (await db.execute(count_query)).scalar_one()
+
+    # Машина из активного заказа водителя.
+    vehicle_plate_subquery = (
+        select(Vehicle.plate_number)
+        .join(Order, Order.vehicle_id == Vehicle.id)
+        .where(
+            Order.driver_id == Driver.id,
+            Order.status.in_(['assigned', 'in_progress']),
+        )
+        .order_by(Order.id.desc())
+        .limit(1)
+        .correlate(Driver)
+        .scalar_subquery()
     )
 
-    result = await db.execute(query)
+    query = select(Driver, vehicle_plate_subquery.label("vehicle_plate"))
+    if filters:
+        query = query.where(*filters)
+
+    sort_columns = {
+        "id": Driver.id,
+        "name": Driver.full_name,
+        "phone": Driver.phone,
+        "license": Driver.license_number,
+        "status": Driver.status,
+        "vehicle": vehicle_plate_subquery,
+    }
+    sort_column = sort_columns.get(sort_by, Driver.id)
+    order_clause = (
+        sort_column.asc().nulls_last()
+        if sort_order == "asc"
+        else sort_column.desc().nulls_last()
+    )
+
+    query = query.order_by(order_clause).offset(offset).limit(limit)
+
+    rows = (await db.execute(query)).all()
 
     drivers_with_vehicles = []
-    for driver, vehicle_plate in result.all():
+    for driver, vehicle_plate in rows:
         driver_data = DriverResponse.model_validate(driver)
-
-        # Если водитель уволен или выходной, принудительно ставим None
-        if driver.status in ['day_off', 'fired']:
-            driver_data.vehicle_plate = None
-        else:
-            driver_data.vehicle_plate = vehicle_plate
-
+        driver_data.vehicle_plate = (
+            None if driver.status in ['day_off', 'fired'] else vehicle_plate
+        )
         drivers_with_vehicles.append(driver_data)
 
-    return drivers_with_vehicles
+    return DriverListResponse(
+        items=drivers_with_vehicles,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{driver_id}", response_model=DriverResponse)  # <--- Добавлен @

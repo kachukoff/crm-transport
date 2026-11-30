@@ -1,20 +1,32 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../api/client';
-import Modal from '../components/Modal';
-import ErrorMessage from '../components/ErrorMessage';
 import { useTranslation } from 'react-i18next';
+import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import Modal from '../components/Modal';
+import DropdownSelect from '../components/DropdownSelect';
+import ErrorMessage from '../components/ErrorMessage';
+import SortableTh from '../components/SortableTh';
 import { formatNumber } from '../lib/format';
-import { VEHICLE_TYPES, getVehicleStatusBadge, getVehicleStatusLabel, getVehicleTypeLabel } from '../lib/vehicle';
+import {
+  VEHICLE_TYPES,
+  VEHICLE_STATUSES,
+  getVehicleStatusBadge,
+  getVehicleStatusLabel,
+  getVehicleTypeLabel,
+} from '../lib/vehicle';
 import { localizeVehicleBrand, localizeVehicleModel } from '../lib/vehicleNames';
+
+const PER_PAGE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_PER_PAGE = 20;
 
 function Vehicles() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -25,10 +37,37 @@ function Vehicles() {
     capacity_kg: '',
   });
 
-  const { data: vehicles = [], isLoading, error } = useQuery({
-    queryKey: ['vehicles'],
-    queryFn: () => api.get('/vehicles/'),
+  const search = searchParams.get('search') || '';
+  const typeFilter = searchParams.get('type') || '';
+  const statusFilter = searchParams.get('status') || '';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const perPageParam = Number(searchParams.get('per_page'));
+  const perPage = PER_PAGE_OPTIONS.includes(perPageParam) ? perPageParam : DEFAULT_PER_PAGE;
+  const sortBy = searchParams.get('sort_by') || 'id';
+  const sortOrder = searchParams.get('sort_order') === 'asc' ? 'asc' : 'desc';
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['vehicles', { search, typeFilter, statusFilter, page, perPage, sortBy, sortOrder }],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        limit: String(perPage),
+        offset: String((page - 1) * perPage),
+      });
+
+      if (search) params.set('search', search);
+      if (typeFilter) params.set('type', typeFilter);
+      if (statusFilter) params.set('status', statusFilter);
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
+
+      return api.get(`/vehicles/?${params.toString()}`);
+    },
+    placeholderData: (previousData) => previousData,
   });
+
+  const vehicles = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const createVehicle = useMutation({
     mutationFn: (newVehicle) => api.post('/vehicles/', newVehicle),
@@ -38,6 +77,45 @@ function Vehicles() {
       setFormData({ plate_number: '', brand: '', model: '', vehicle_type: 'gazelle', capacity_kg: '' });
     },
   });
+
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
+
+  const goToPage = (nextPage) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (nextPage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(nextPage));
+    }
+
+    setSearchParams(next);
+  };
+
+  const handleSort = (field) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (sortBy === field) {
+      next.set('sort_order', sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      next.set('sort_by', field);
+      next.set('sort_order', 'asc');
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -56,15 +134,60 @@ function Vehicles() {
   return (
     <>
       <div className="toolbar">
-        <input className="input toolbar__search" type="search" placeholder={t('vehicles.searchPlaceholder')}
-          aria-label={t('vehicles.searchPlaceholder')} />
-        <select className="select select--auto" aria-label={t('vehicles.allStatuses')}>
-          <option value="">{t('vehicles.allStatuses')}</option>
-          <option value="available">{t('statuses.vehicle.available')}</option>
-          <option value="on_route">{t('statuses.vehicle.on_route')}</option>
-          <option value="maintenance">{t('statuses.vehicle.maintenance')}</option>
-        </select>
+        <input
+          className="input toolbar__search"
+          type="search"
+          placeholder={t('vehicles.searchPlaceholder')}
+          aria-label={t('vehicles.searchPlaceholder')}
+          value={search}
+          onChange={(e) => updateFilter('search', e.target.value)}
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={VEHICLE_TYPES.map(type => ({
+            value: type,
+            label: t(`vehicleTypes.${type}`),
+          }))}
+          value={typeFilter}
+          onChange={(value) => updateFilter('type', value)}
+          placeholder={t('vehicles.allTypes')}
+          emptyLabel={t('vehicles.allTypes')}
+          ariaLabel={t('vehicles.allTypes')}
+          allowEmpty
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={VEHICLE_STATUSES.map(status => ({
+            value: status,
+            label: t(`statuses.vehicle.${status}`),
+          }))}
+          value={statusFilter}
+          onChange={(value) => updateFilter('status', value)}
+          placeholder={t('vehicles.allStatuses')}
+          emptyLabel={t('vehicles.allStatuses')}
+          ariaLabel={t('vehicles.allStatuses')}
+          allowEmpty
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={PER_PAGE_OPTIONS.map(value => ({
+            value: String(value),
+            label: String(value),
+          }))}
+          value={String(perPage)}
+          onChange={(value) => updateFilter('per_page', value)}
+          placeholder={String(perPage)}
+          ariaLabel={t('vehicles.perPage')}
+        />
+
         <div className="toolbar__spacer" />
+
         {user?.role !== 'driver' && (
           <button className="btn btn--primary" onClick={() => setIsModalOpen(true)}>
             {t('vehicles.add')}
@@ -76,11 +199,11 @@ function Vehicles() {
         <table className="table">
           <thead>
             <tr>
-              <th>{t('vehicles.table.plate')}</th>
-              <th>{t('vehicles.table.brandModel')}</th>
-              <th>{t('vehicles.table.type')}</th>
-              <th>{t('vehicles.table.capacity')}</th>
-              <th>{t('vehicles.table.status')}</th>
+              <SortableTh label={t('vehicles.table.plate')} field="plate" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('vehicles.table.brandModel')} field="brand" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('vehicles.table.type')} field="type" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('vehicles.table.capacity')} field="capacity" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('vehicles.table.status')} field="status" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
             </tr>
           </thead>
           <tbody>
@@ -96,8 +219,10 @@ function Vehicles() {
                   style={{ cursor: 'pointer' }}
                 >
                   <td><strong>{vehicle.plate_number}</strong></td>
-                  <td>{localizeVehicleBrand(vehicle.brand, i18n.language)} 
-                    {localizeVehicleModel(vehicle.model, i18n.language)}</td>
+                  <td>
+                    {localizeVehicleBrand(vehicle.brand, i18n.language)}{' '}
+                    {localizeVehicleModel(vehicle.model, i18n.language)}
+                  </td>
                   <td className="table__cell-muted">{getVehicleTypeLabel(t, vehicle.vehicle_type)}</td>
                   <td>{vehicle.capacity_kg ? t('vehicles.capacityValue', { value: formatNumber(vehicle.capacity_kg, i18n.language) }) : '—'}</td>
                   <td>
@@ -110,6 +235,49 @@ function Vehicles() {
             )}
           </tbody>
         </table>
+
+        {total > 0 && (
+          <div className="pagination">
+            <span>
+              {t('vehicles.showing', {
+                from: (page - 1) * perPage + 1,
+                to: Math.min(page * perPage, total),
+                total,
+              })}
+            </span>
+
+            <div className="pagination__controls">
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+              >
+                {t('vehicles.prev')}
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(pageNumber => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={`pagination__btn${pageNumber === page ? ' is-active' : ''}`}
+                  onClick={() => goToPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+              >
+                {t('vehicles.next')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={t('vehicles.modal.title')}>
@@ -163,7 +331,7 @@ function Vehicles() {
             <input
               className="input"
               type="number"
-              pplaceholder={t('vehicles.modal.capacityPlaceholder')}
+              placeholder={t('vehicles.modal.capacityPlaceholder')}
               value={formData.capacity_kg}
               onChange={(e) => setFormData({ ...formData, capacity_kg: e.target.value })}
             />

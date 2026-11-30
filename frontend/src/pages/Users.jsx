@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../components/ToastContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
+import DropdownSelect from '../components/DropdownSelect';
 import ErrorMessage from '../components/ErrorMessage';
+import SortableTh from '../components/SortableTh';
+
+const PER_PAGE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_PER_PAGE = 20;
 
 function Users() {
   const navigate = useNavigate();
@@ -14,6 +19,7 @@ function Users() {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -23,10 +29,37 @@ function Users() {
     role: 'manager',
   });
 
-  const { data: users = [], isLoading, error } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => api.get('/users/'),
+  const search = searchParams.get('search') || '';
+  const roleFilter = searchParams.get('role') || '';
+  const activeFilter = searchParams.get('active') || '';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const perPageParam = Number(searchParams.get('per_page'));
+  const perPage = PER_PAGE_OPTIONS.includes(perPageParam) ? perPageParam : DEFAULT_PER_PAGE;
+  const sortBy = searchParams.get('sort_by') || 'id';
+  const sortOrder = searchParams.get('sort_order') === 'asc' ? 'asc' : 'desc';
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['users', { search, roleFilter, activeFilter, page, perPage, sortBy, sortOrder }],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        limit: String(perPage),
+        offset: String((page - 1) * perPage),
+      });
+
+      if (search) params.set('search', search);
+      if (roleFilter) params.set('role', roleFilter);
+      if (activeFilter) params.set('is_active', activeFilter);
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
+
+      return api.get(`/users/?${params.toString()}`);
+    },
+    placeholderData: (previousData) => previousData,
   });
+
+  const users = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const createUser = useMutation({
     mutationFn: (newUser) => api.post('/users/', newUser),
@@ -41,6 +74,45 @@ function Users() {
     },
   });
 
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
+
+  const goToPage = (nextPage) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (nextPage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(nextPage));
+    }
+
+    setSearchParams(next);
+  };
+
+  const handleSort = (field) => {
+    const next = new URLSearchParams(searchParams);
+
+    if (sortBy === field) {
+      next.set('sort_order', sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      next.set('sort_by', field);
+      next.set('sort_order', 'asc');
+    }
+
+    next.delete('page');
+    setSearchParams(next);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     createUser.mutate(formData);
@@ -52,15 +124,61 @@ function Users() {
   return (
     <>
       <div className="toolbar">
-        <input className="input toolbar__search" type="search" placeholder={t('users.searchPlaceholder')}
-          aria-label={t('users.searchPlaceholder')} />
-        <select className="select select--auto" aria-label={t('users.allRoles')}>
-          <option value="">{t('users.allRoles')}</option>
-          <option value="admin">{t('roles.admin')}</option>
-          <option value="manager">{t('roles.manager')}</option>
-          <option value="driver">{t('roles.driver')}</option>
-        </select>
+        <input
+          className="input toolbar__search"
+          type="search"
+          placeholder={t('users.searchPlaceholder')}
+          aria-label={t('users.searchPlaceholder')}
+          value={search}
+          onChange={(e) => updateFilter('search', e.target.value)}
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={[
+            { value: 'admin', label: t('roles.admin') },
+            { value: 'manager', label: t('roles.manager') },
+            { value: 'driver', label: t('roles.driver') },
+          ]}
+          value={roleFilter}
+          onChange={(value) => updateFilter('role', value)}
+          placeholder={t('users.allRoles')}
+          emptyLabel={t('users.allRoles')}
+          ariaLabel={t('users.allRoles')}
+          allowEmpty
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={[
+            { value: 'true', label: t('statuses.user.active') },
+            { value: 'false', label: t('statuses.user.blocked') },
+          ]}
+          value={activeFilter}
+          onChange={(value) => updateFilter('active', value)}
+          placeholder={t('users.allStatuses')}
+          emptyLabel={t('users.allStatuses')}
+          ariaLabel={t('users.allStatuses')}
+          allowEmpty
+        />
+
+        <DropdownSelect
+          className="driver-select--auto"
+          compact
+          options={PER_PAGE_OPTIONS.map(value => ({
+            value: String(value),
+            label: String(value),
+          }))}
+          value={String(perPage)}
+          onChange={(value) => updateFilter('per_page', value)}
+          placeholder={String(perPage)}
+          ariaLabel={t('users.perPage')}
+        />
+
         <div className="toolbar__spacer" />
+
         {user?.role === 'admin' && (
           <button className="btn btn--primary" onClick={() => setIsModalOpen(true)}>
             {t('users.add')}
@@ -72,10 +190,10 @@ function Users() {
         <table className="table">
           <thead>
             <tr>
-              <th>{t('users.table.name')}</th>
-              <th>{t('users.table.email')}</th>
-              <th>{t('users.table.role')}</th>
-              <th>{t('users.table.status')}</th>
+              <SortableTh label={t('users.table.name')} field="name" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('users.table.email')} field="email" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('users.table.role')} field="role" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableTh label={t('users.table.status')} field="status" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} />
             </tr>
           </thead>
           <tbody>
@@ -109,29 +227,89 @@ function Users() {
             )}
           </tbody>
         </table>
+
+        {total > 0 && (
+          <div className="pagination">
+            <span>
+              {t('users.showing', {
+                from: (page - 1) * perPage + 1,
+                to: Math.min(page * perPage, total),
+                total,
+              })}
+            </span>
+
+            <div className="pagination__controls">
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+              >
+                {t('users.prev')}
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(pageNumber => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={`pagination__btn${pageNumber === page ? ' is-active' : ''}`}
+                  onClick={() => goToPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination__btn"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+              >
+                {t('users.next')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={t('users.modal.title')}>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-group__label">{t('users.modal.name')}</label>
-            <input className="input" required value={formData.full_name}
-              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} />
+            <input
+              className="input"
+              required
+              value={formData.full_name}
+              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+            />
           </div>
           <div className="form-group">
             <label className="form-group__label">{t('users.modal.email')}</label>
-            <input className="input" type="email" required value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+            <input
+              className="input"
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
           </div>
           <div className="form-group">
             <label className="form-group__label">{t('users.modal.password')}</label>
-            <input className="input" type="password" required value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+            <input
+              className="input"
+              type="password"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            />
           </div>
           <div className="form-group">
             <label className="form-group__label">{t('users.modal.role')}</label>
-            <select className="select" value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value })}>
+            <select
+              className="select"
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+            >
               <option value="manager">{t('roles.manager')}</option>
               <option value="admin">{t('roles.admin')}</option>
               <option value="driver">{t('roles.driver')}</option>

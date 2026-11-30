@@ -189,7 +189,11 @@
     "individualShort": "Individual"
   },
   "clients": {
-    "searchPlaceholder": "Search by name or tax ID...",
+    "searchPlaceholder": "Search by name, tax ID or phone...",
+    "perPage": "Per page",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next",
     "allTypes": "All types",
     "legalPlural": "Legal entities",
     "individualPlural": "Individuals",
@@ -229,7 +233,11 @@
     "deleted": "Client deleted"
   },
   "drivers": {
-    "searchPlaceholder": "Search by name or phone...",
+    "searchPlaceholder": "Search by name, phone or license...",
+    "perPage": "Per page",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next",
     "allStatuses": "All statuses",
     "add": "+ Add driver",
     "table": {
@@ -272,7 +280,12 @@
     "unknown": "Unknown"
   },
   "vehicles": {
-    "searchPlaceholder": "Search by plate or brand...",
+    "searchPlaceholder": "Search by plate, brand or model...",
+    "allTypes": "All types",
+    "perPage": "Per page",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next",
     "allStatuses": "All statuses",
     "add": "+ Add vehicle",
     "capacityValue": "{{value}} kg",
@@ -318,6 +331,10 @@
     "searchPlaceholder": "Search by vehicle type...",
     "allTypes": "All types",
     "add": "+ Add rate",
+    "perPage": "Per page",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next",
     "table": {
       "vehicleType": "Vehicle type",
       "baseRate": "Base rate",
@@ -354,6 +371,11 @@
     "searchPlaceholder": "Search by name or email...",
     "allRoles": "All roles",
     "add": "+ Add user",
+    "allStatuses": "All statuses",
+    "perPage": "Per page",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next",
     "table": {
       "name": "Full name",
       "email": "Email",

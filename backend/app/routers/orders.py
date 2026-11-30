@@ -3,20 +3,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy import select, delete as sql_delete, func, or_
 from pydantic import BaseModel
+
 from app.database import get_db
 from app.models.order import Order, OrderStatusHistory
 from app.models.client import Client
 from app.models.driver import Driver
 from app.models.route import Route
 from app.models.vehicle import Vehicle
+from app.models.user import User
 from app.schemas.order import (
     OrderCreate,
     OrderResponse,
     OrderStatusUpdate,
-    OrderListResponse
+    OrderListResponse,
 )
 from app.dependencies import require_staff, get_current_user
-from app.models.user import User
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -41,8 +42,12 @@ async def get_order_with_relations(order_id: int, db: AsyncSession) -> Order:
 
 
 # --- СОЗДАНИЕ ЗАКАЗА (только персонал) ---
-@router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_staff)])
+@router.post(
+    "/",
+    response_model=OrderResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_staff)]
+)
 async def create_order(order: OrderCreate, db: AsyncSession = Depends(get_db)):
     db_order = Order(**order.model_dump())
     db.add(db_order)
@@ -59,6 +64,8 @@ async def get_orders(
     driver_id: int | None = Query(None, ge=1),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    sort_by: str = Query("id"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -70,15 +77,27 @@ async def get_orders(
             selectinload(Order.driver),
             selectinload(Order.vehicle)
         )
+        .outerjoin(Order.client)
+        .outerjoin(Order.route)
+        .outerjoin(Order.driver)
+        .outerjoin(Order.vehicle)
     )
 
     # Если водитель — показываем только его заказы
     if current_user.role == "driver":
-        driver_result = await db.execute(select(Driver).where(Driver.user_id == current_user.id))
+        driver_result = await db.execute(
+            select(Driver).where(Driver.user_id == current_user.id)
+        )
         driver = driver_result.scalar_one_or_none()
         if not driver:
-            return OrderListResponse(items=[], total=0, limit=limit, offset=offset)
+            return OrderListResponse(
+                items=[],
+                total=0,
+                limit=limit,
+                offset=offset,
+            )
         query = query.where(Order.driver_id == driver.id)
+
     elif driver_id is not None:
         query = query.where(Order.driver_id == driver_id)
 
@@ -87,34 +106,50 @@ async def get_orders(
 
     if search and search.strip():
         term = search.strip().lstrip("#")
+
         if term.isdigit():
             query = query.where(Order.id == int(term))
         else:
             pattern = f"%{term}%"
-            query = (
-                query
-                .outerjoin(Order.client)
-                .outerjoin(Order.route)
-                .outerjoin(Order.driver)
-                .outerjoin(Order.vehicle)
-                .where(
-                    or_(
-                        Client.name.ilike(pattern),
-                        Route.from_address.ilike(pattern),
-                        Route.to_address.ilike(pattern),
-                        Driver.full_name.ilike(pattern),
-                        Vehicle.plate_number.ilike(pattern),
-                        Order.cargo_name.ilike(pattern),
-                    )
+            query = query.where(
+                or_(
+                    Client.name.ilike(pattern),
+                    Route.from_address.ilike(pattern),
+                    Route.to_address.ilike(pattern),
+                    Driver.full_name.ilike(pattern),
+                    Vehicle.plate_number.ilike(pattern),
+                    Order.cargo_name.ilike(pattern),
                 )
             )
 
     count_query = select(func.count()).select_from(
-        query.order_by(None).subquery())
+        query.order_by(None).subquery()
+    )
     total = (await db.execute(count_query)).scalar_one()
 
+    sort_columns = {
+        "id": Order.id,
+        "client": Client.name,
+        "route": Route.from_address,
+        "driver": Driver.full_name,
+        "vehicle": Vehicle.plate_number,
+        "status": Order.status,
+        "price": Order.price,
+        "date": Order.created_at,
+    }
+    sort_column = sort_columns.get(sort_by, Order.id)
+
+    order_clause = (
+        sort_column.asc().nulls_last()
+        if sort_order == "asc"
+        else sort_column.desc().nulls_last()
+    )
+
     result = await db.execute(
-        query.order_by(Order.id.desc()).offset(offset).limit(limit)
+        query
+        .order_by(order_clause)
+        .offset(offset)
+        .limit(limit)
     )
 
     return OrderListResponse(
@@ -134,14 +169,16 @@ async def get_single_order(
 ):
     db_order = await get_order_with_relations(order_id, db)
 
-    # Если это водитель — он может видеть только свои заказы
     if current_user.role == "driver":
-        # Ищем водителя, привязанного к этому пользователю
-        driver_result = await db.execute(select(Driver).where(Driver.user_id == current_user.id))
+        driver_result = await db.execute(
+            select(Driver).where(Driver.user_id == current_user.id)
+        )
         driver = driver_result.scalar_one_or_none()
         if not driver or db_order.driver_id != driver.id:
             raise HTTPException(
-                status_code=403, detail="Вы можете просматривать только свои заказы")
+                status_code=403,
+                detail="Вы можете просматривать только свои заказы"
+            )
 
     return db_order
 
@@ -154,53 +191,61 @@ async def update_order_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # 1. Ищем заказ
     result = await db.execute(select(Order).where(Order.id == order_id))
     db_order = result.scalar_one_or_none()
+
     if db_order is None:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    # 2. Проверка для водителя: он может менять только свои заказы
     if current_user.role == "driver":
-        driver_result = await db.execute(select(Driver).where(Driver.user_id == current_user.id))
+        driver_result = await db.execute(
+            select(Driver).where(Driver.user_id == current_user.id)
+        )
         driver = driver_result.scalar_one_or_none()
         if not driver or db_order.driver_id != driver.id:
             raise HTTPException(
-                status_code=403, detail="Вы можете менять статус только своих заказов")
+                status_code=403,
+                detail="Вы можете менять статус только своих заказов"
+            )
 
-    # 3. Меняем статус
     db_order.status = data.status
 
-    # 4. Записываем в историю
     history = OrderStatusHistory(
         order_id=order_id,
         status=data.status,
-        comment=data.comment
+        comment=data.comment,
     )
     db.add(history)
 
-    # 5. Автоматика (бизнес-логика)
     if data.status == "assigned" and db_order.driver_id:
-        driver_result = await db.execute(select(Driver).where(Driver.id == db_order.driver_id))
+        driver_result = await db.execute(
+            select(Driver).where(Driver.id == db_order.driver_id)
+        )
         driver = driver_result.scalar_one_or_none()
         if driver:
             driver.status = "on_route"
 
         if db_order.vehicle_id:
-            vehicle_result = await db.execute(select(Vehicle).where(Vehicle.id == db_order.vehicle_id))
+            vehicle_result = await db.execute(
+                select(Vehicle).where(Vehicle.id == db_order.vehicle_id)
+            )
             vehicle = vehicle_result.scalar_one_or_none()
             if vehicle:
                 vehicle.status = "on_route"
 
     elif data.status in ["delivered", "cancelled"]:
         if db_order.driver_id:
-            driver_result = await db.execute(select(Driver).where(Driver.id == db_order.driver_id))
+            driver_result = await db.execute(
+                select(Driver).where(Driver.id == db_order.driver_id)
+            )
             driver = driver_result.scalar_one_or_none()
             if driver:
                 driver.status = "available"
 
         if db_order.vehicle_id:
-            vehicle_result = await db.execute(select(Vehicle).where(Vehicle.id == db_order.vehicle_id))
+            vehicle_result = await db.execute(
+                select(Vehicle).where(Vehicle.id == db_order.vehicle_id)
+            )
             vehicle = vehicle_result.scalar_one_or_none()
             if vehicle:
                 vehicle.status = "available"
@@ -215,25 +260,30 @@ class OrderAssign(BaseModel):
     vehicle_id: int
 
 
-@router.patch("/{order_id}/assign", response_model=OrderResponse,
-              dependencies=[Depends(require_staff)])
-async def assign_order(order_id: int, data: OrderAssign, db: AsyncSession = Depends(get_db)):
-    # 1. Ищем заказ
+@router.patch(
+    "/{order_id}/assign",
+    response_model=OrderResponse,
+    dependencies=[Depends(require_staff)]
+)
+async def assign_order(
+    order_id: int,
+    data: OrderAssign,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.execute(select(Order).where(Order.id == order_id))
     db_order = result.scalar_one_or_none()
+
     if db_order is None:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    # 2. Назначаем водителя и машину
     db_order.driver_id = data.driver_id
     db_order.vehicle_id = data.vehicle_id
     db_order.status = "assigned"
 
-    # 3. Записываем в историю
     history = OrderStatusHistory(
         order_id=order_id,
         status="assigned",
-        comment=f"Назначен водитель ID {data.driver_id} и машина ID {data.vehicle_id}"
+        comment=f"Назначен водитель ID {data.driver_id} и машина ID {data.vehicle_id}",
     )
     db.add(history)
 
@@ -242,19 +292,24 @@ async def assign_order(order_id: int, data: OrderAssign, db: AsyncSession = Depe
 
 
 # --- УДАЛЕНИЕ ЗАКАЗА (только персонал) ---
-@router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT,
-               dependencies=[Depends(require_staff)])
+@router.delete(
+    "/{order_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)]
+)
 async def delete_order(order_id: int, db: AsyncSession = Depends(get_db)):
-    # 1. Ищем заказ
     result = await db.execute(select(Order).where(Order.id == order_id))
     db_order = result.scalar_one_or_none()
+
     if db_order is None:
         raise HTTPException(status_code=404, detail="Заказ не найден!")
 
-    # 2. Удаляем историю статусов
-    await db.execute(sql_delete(OrderStatusHistory).where(OrderStatusHistory.order_id == order_id))
+    await db.execute(
+        sql_delete(OrderStatusHistory).where(
+            OrderStatusHistory.order_id == order_id
+        )
+    )
 
-    # 3. Удаляем сам заказ
     await db.delete(db_order)
     await db.commit()
     return None

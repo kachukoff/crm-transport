@@ -188,7 +188,11 @@
     "individualShort": "Физлицо"
   },
   "clients": {
-    "searchPlaceholder": "Поиск по названию или ИНН...",
+    "searchPlaceholder": "Поиск по названию, ИНН или телефону...",
+    "perPage": "На странице",
+    "showing": "Показано {{from}}–{{to}} из {{total}}",
+    "prev": "Назад",
+    "next": "Вперёд",
     "allTypes": "Все типы",
     "legalPlural": "Юридические лица",
     "individualPlural": "Физические лица",
@@ -228,7 +232,11 @@
     "deleted": "Клиент удалён"
   },
   "drivers": {
-    "searchPlaceholder": "Поиск по ФИО или телефону...",
+    "searchPlaceholder": "Поиск по ФИО, телефону или правам...",
+    "perPage": "На странице",
+    "showing": "Показано {{from}}–{{to}} из {{total}}",
+    "prev": "Назад",
+    "next": "Вперёд",
     "allStatuses": "Все статусы",
     "add": "+ Добавить водителя",
     "table": {
@@ -271,7 +279,12 @@
     "unknown": "Неизвестно"
   },
   "vehicles": {
-    "searchPlaceholder": "Поиск по госномеру или марке...",
+    "searchPlaceholder": "Поиск по госномеру, марке или модели...",
+    "allTypes": "Все типы",
+    "perPage": "На странице",
+    "showing": "Показано {{from}}–{{to}} из {{total}}",
+    "prev": "Назад",
+    "next": "Вперёд",
     "allStatuses": "Все статусы",
     "add": "+ Добавить машину",
     "capacityValue": "{{value}} кг",
@@ -317,6 +330,10 @@
     "searchPlaceholder": "Поиск по типу транспорта...",
     "allTypes": "Все типы",
     "add": "+ Добавить тариф",
+    "perPage": "На странице",
+    "showing": "Показано {{from}}–{{to}} из {{total}}",
+    "prev": "Назад",
+    "next": "Вперёд",
     "table": {
       "vehicleType": "Тип транспорта",
       "baseRate": "Базовая ставка",
@@ -353,6 +370,11 @@
     "searchPlaceholder": "Поиск по ФИО или email...",
     "allRoles": "Все роли",
     "add": "+ Добавить пользователя",
+    "allStatuses": "Все статусы",
+    "perPage": "На странице",
+    "showing": "Показано {{from}}–{{to}} из {{total}}",
+    "prev": "Назад",
+    "next": "Вперёд",
     "table": {
       "name": "ФИО",
       "email": "Email",
