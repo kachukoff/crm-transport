@@ -39,7 +39,7 @@ async def seed_data(reset: bool = False):
         print("Заполняем базу тестовыми данными...")
 
         # ==========================================
-        # 1. КЛИЕНТЫ (36)
+        # 1. КЛИЕНТЫ
         # ==========================================
         clients_data = [
             {"name": "ООО «Ромашка»", "type": "legal", "inn": "7701234567",
@@ -119,7 +119,7 @@ async def seed_data(reset: bool = False):
         session.add_all(clients)
 
         # ==========================================
-        # 2. МАРШРУТЫ (36)
+        # 2. МАРШРУТЫ
         # ==========================================
         routes_data = [
             {"from_address": "Москва", "to_address": "Тула", "distance_km": 185},
@@ -172,7 +172,7 @@ async def seed_data(reset: bool = False):
         session.add_all(routes)
 
         # ==========================================
-        # 3. ПОЛЬЗОВАТЕЛИ (36)
+        # 3. ПОЛЬЗОВАТЕЛИ
         # ==========================================
         users_data = [
             {"email": "admin@crm.ru", "password_hash": hash_password(
@@ -253,7 +253,7 @@ async def seed_data(reset: bool = False):
         await session.commit()  # коммит, чтобы получить ID
 
         # ==========================================
-        # 4. ВОДИТЕЛИ (36)
+        # 4. ВОДИТЕЛИ
         # ==========================================
         drivers_data = [
             {"full_name": "Иванов Иван Иванович",
@@ -333,7 +333,7 @@ async def seed_data(reset: bool = False):
         session.add_all(drivers)
 
         # ==========================================
-        # 5. МАШИНЫ (36)
+        # 5. МАШИНЫ
         # ==========================================
         vehicles_data = [
             {"plate_number": "А123ВС 77", "brand": "ГАЗ", "model": "Газель Next",
@@ -413,81 +413,45 @@ async def seed_data(reset: bool = False):
         session.add_all(vehicles)
 
         # ==========================================
-        # 6. ТАРИФЫ (36)
+        # 6. ТАРИФЫ
         # ==========================================
         pricing_data = [
-            {"vehicle_type": "gazelle", "base_rate": 3000,
-                "price_per_km": 25, "price_per_kg": 1},
-            {"vehicle_type": "gazelle", "base_rate": 2500,
-                "price_per_km": 22, "price_per_kg": 1},
-            {"vehicle_type": "medium", "base_rate": 5000,
-                "price_per_km": 35, "price_per_kg": 1.5},
-            {"vehicle_type": "medium", "base_rate": 4500,
-                "price_per_km": 30, "price_per_kg": 1.5},
-            {"vehicle_type": "truck", "base_rate": 10000,
-                "price_per_km": 50, "price_per_kg": 2},
-            {"vehicle_type": "truck", "base_rate": 8500,
-                "price_per_km": 45, "price_per_kg": 2},
-            {"vehicle_type": "refrigerator", "base_rate": 12000,
-                "price_per_km": 60, "price_per_kg": 3},
-            {"vehicle_type": "refrigerator", "base_rate": 10500,
-                "price_per_km": 55, "price_per_kg": 3},
-            {"vehicle_type": "gazelle", "base_rate": 3500,
-                "price_per_km": 28, "price_per_kg": 1.2},
-            {"vehicle_type": "medium", "base_rate": 5500,
-                "price_per_km": 38, "price_per_kg": 1.8},
-            {"vehicle_type": "truck", "base_rate": 11000,
-                "price_per_km": 52, "price_per_kg": 2.2},
-            {"vehicle_type": "refrigerator", "base_rate": 13000,
-                "price_per_km": 65, "price_per_kg": 3.5},
-            {"vehicle_type": "gazelle", "base_rate": 2800,
-                "price_per_km": 24, "price_per_kg": 0.9},
-            {"vehicle_type": "gazelle", "base_rate": 3200,
-                "price_per_km": 26, "price_per_kg": 1.1},
-            {"vehicle_type": "medium", "base_rate": 4800,
-                "price_per_km": 32, "price_per_kg": 1.4},
-            {"vehicle_type": "medium", "base_rate": 5200,
-                "price_per_km": 36, "price_per_kg": 1.7},
-            {"vehicle_type": "truck", "base_rate": 9500,
-                "price_per_km": 48, "price_per_kg": 1.9},
-            {"vehicle_type": "truck", "base_rate": 10500,
-                "price_per_km": 51, "price_per_kg": 2.1},
-            {"vehicle_type": "refrigerator", "base_rate": 11500,
-                "price_per_km": 58, "price_per_kg": 2.8},
-            {"vehicle_type": "refrigerator", "base_rate": 12500,
-                "price_per_km": 62, "price_per_kg": 3.2},
-            {"vehicle_type": "gazelle", "base_rate": 3100,
-                "price_per_km": 27, "price_per_kg": 1.0},
-            {"vehicle_type": "gazelle", "base_rate": 2700,
-                "price_per_km": 23, "price_per_kg": 0.8},
-            {"vehicle_type": "medium", "base_rate": 5100,
-                "price_per_km": 34, "price_per_kg": 1.6},
-            {"vehicle_type": "medium", "base_rate": 5300,
-                "price_per_km": 37, "price_per_kg": 1.9},
-            {"vehicle_type": "truck", "base_rate": 10200,
-                "price_per_km": 49, "price_per_kg": 2.0},
-            {"vehicle_type": "truck", "base_rate": 8800,
-                "price_per_km": 46, "price_per_kg": 1.8},
-            {"vehicle_type": "refrigerator", "base_rate": 12200,
-                "price_per_km": 61, "price_per_kg": 3.1},
-            {"vehicle_type": "refrigerator", "base_rate": 11000,
-                "price_per_km": 56, "price_per_kg": 2.9},
-            {"vehicle_type": "gazelle", "base_rate": 3300,
-                "price_per_km": 29, "price_per_kg": 1.3},
-            {"vehicle_type": "gazelle", "base_rate": 2600,
-                "price_per_km": 21, "price_per_kg": 0.7},
-            {"vehicle_type": "medium", "base_rate": 4900,
-                "price_per_km": 31, "price_per_kg": 1.5},
-            {"vehicle_type": "medium", "base_rate": 5400,
-                "price_per_km": 39, "price_per_kg": 1.8},
-            {"vehicle_type": "truck", "base_rate": 9800,
-                "price_per_km": 47, "price_per_kg": 1.9},
-            {"vehicle_type": "truck", "base_rate": 10800,
-                "price_per_km": 53, "price_per_kg": 2.3},
-            {"vehicle_type": "refrigerator", "base_rate": 12800,
-                "price_per_km": 63, "price_per_kg": 3.3},
-            {"vehicle_type": "refrigerator", "base_rate": 11800,
-                "price_per_km": 59, "price_per_kg": 3.0},
+            {"vehicle_type": "gazelle", "base_rate": 3000, "price_per_km": 25, "price_per_kg": 1},
+            {"vehicle_type": "gazelle", "base_rate": 2500, "price_per_km": 22, "price_per_kg": 1},
+            {"vehicle_type": "medium", "base_rate": 5000, "price_per_km": 35, "price_per_kg": 1.5},
+            {"vehicle_type": "medium", "base_rate": 4500, "price_per_km": 30, "price_per_kg": 1.5},
+            {"vehicle_type": "truck", "base_rate": 10000, "price_per_km": 50, "price_per_kg": 2},
+            {"vehicle_type": "truck", "base_rate": 8500, "price_per_km": 45, "price_per_kg": 2},
+            {"vehicle_type": "refrigerator", "base_rate": 12000, "price_per_km": 60, "price_per_kg": 3},
+            {"vehicle_type": "refrigerator", "base_rate": 10500, "price_per_km": 55, "price_per_kg": 3},
+            {"vehicle_type": "gazelle", "base_rate": 3500, "price_per_km": 28, "price_per_kg": 1.2},
+            {"vehicle_type": "medium", "base_rate": 5500, "price_per_km": 38, "price_per_kg": 1.8},
+            {"vehicle_type": "truck", "base_rate": 11000, "price_per_km": 52, "price_per_kg": 2.2},
+            {"vehicle_type": "refrigerator", "base_rate": 13000, "price_per_km": 65, "price_per_kg": 3.5},
+            {"vehicle_type": "gazelle", "base_rate": 2800, "price_per_km": 24, "price_per_kg": 0.9},
+            {"vehicle_type": "gazelle", "base_rate": 3200, "price_per_km": 26, "price_per_kg": 1.1},
+            {"vehicle_type": "medium", "base_rate": 4800, "price_per_km": 32, "price_per_kg": 1.4},
+            {"vehicle_type": "medium", "base_rate": 5200, "price_per_km": 36, "price_per_kg": 1.7},
+            {"vehicle_type": "truck", "base_rate": 9500, "price_per_km": 48, "price_per_kg": 1.9},
+            {"vehicle_type": "truck", "base_rate": 10500, "price_per_km": 51, "price_per_kg": 2.1},
+            {"vehicle_type": "refrigerator", "base_rate": 11500, "price_per_km": 58, "price_per_kg": 2.8},
+            {"vehicle_type": "refrigerator", "base_rate": 12500, "price_per_km": 62, "price_per_kg": 3.2},
+            {"vehicle_type": "gazelle", "base_rate": 3100, "price_per_km": 27, "price_per_kg": 1.0},
+            {"vehicle_type": "gazelle", "base_rate": 2700, "price_per_km": 23, "price_per_kg": 0.8},
+            {"vehicle_type": "medium", "base_rate": 5100, "price_per_km": 34, "price_per_kg": 1.6},
+            {"vehicle_type": "medium", "base_rate": 5300, "price_per_km": 37, "price_per_kg": 1.9},
+            {"vehicle_type": "truck", "base_rate": 10200, "price_per_km": 49, "price_per_kg": 2.0},
+            {"vehicle_type": "truck", "base_rate": 8800, "price_per_km": 46, "price_per_kg": 1.8},
+            {"vehicle_type": "refrigerator", "base_rate": 12200, "price_per_km": 61, "price_per_kg": 3.1},
+            {"vehicle_type": "refrigerator", "base_rate": 11000, "price_per_km": 56, "price_per_kg": 2.9},
+            {"vehicle_type": "gazelle", "base_rate": 3300, "price_per_km": 29, "price_per_kg": 1.3},
+            {"vehicle_type": "gazelle", "base_rate": 2600, "price_per_km": 21, "price_per_kg": 0.7},
+            {"vehicle_type": "medium", "base_rate": 4900, "price_per_km": 31, "price_per_kg": 1.5},
+            {"vehicle_type": "medium", "base_rate": 5400, "price_per_km": 39, "price_per_kg": 1.8},
+            {"vehicle_type": "truck", "base_rate": 9800, "price_per_km": 47, "price_per_kg": 1.9},
+            {"vehicle_type": "truck", "base_rate": 10800, "price_per_km": 53, "price_per_kg": 2.3},
+            {"vehicle_type": "refrigerator", "base_rate": 12800, "price_per_km": 63, "price_per_kg": 3.3},
+            {"vehicle_type": "refrigerator", "base_rate": 11800, "price_per_km": 59, "price_per_kg": 3.0},
         ]
         pricings = [PricingRule(**data) for data in pricing_data]
         session.add_all(pricings)
@@ -496,7 +460,7 @@ async def seed_data(reset: bool = False):
         await session.commit()
 
         # ==========================================
-        # 7. ЗАКАЗЫ (36)
+        # 7. ЗАКАЗЫ
         # ==========================================
 
         c_map = {c.name: c.id for c in clients}
@@ -507,6 +471,16 @@ async def seed_data(reset: bool = False):
         orders_data = [
             {"client_id": c_map["ООО «Ромашка»"], "route_id": r_map["Москва → Тула"], "driver_id": d_map["Иванов Иван Иванович"],
                 "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Стройматериалы", "weight_kg": 1500, "price": 18500, "status": "assigned"},
+            {"client_id": c_map["ООО «СтройМир»"], "route_id": r_map["Москва → Смоленск"], "driver_id": d_map["Иванов Иван Иванович"],
+                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Кирпич", "weight_kg": 10000, "price": 45200, "status": "completed"},
+            {"client_id": c_map["ООО «Ромашка»"], "route_id": r_map["Москва → Тула"], "driver_id": d_map["Иванов Иван Иванович"],
+                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Пиломатериалы", "weight_kg": 2500, "price": 21000, "status": "completed", "days_ago": 1},
+            {"client_id": c_map["ООО «ТехноСтрой»"], "route_id": r_map["Подольск → Рязань"], "driver_id": d_map["Иванов Иван Иванович"],
+                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Металлопрокат", "weight_kg": 6000, "price": 38000, "status": "completed", "days_ago": 2},
+            {"client_id": c_map["ООО «СтройМир»"], "route_id": r_map["Москва → Смоленск"], "driver_id": d_map["Иванов Иван Иванович"],
+                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Кирпич", "weight_kg": 9000, "price": 45000, "status": "completed", "days_ago": 4},
+            {"client_id": c_map["ООО «Продукты+»"], "route_id": r_map["Москва → Владимир"], "driver_id": d_map["Иванов Иван Иванович"],
+                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Продукты", "weight_kg": 1500, "price": 24000, "status": "completed", "days_ago": 5},
             {"client_id": c_map["ИП Иванов А.А."], "route_id": r_map["Москва → Калуга"], "driver_id": d_map["Петров Пётр Петрович"],
                 "vehicle_id": v_map["В456МН 50"], "cargo_name": "Бытовая техника", "weight_kg": 5000, "price": 22000, "status": "in_progress"},
             {"client_id": c_map["ООО «ТехноСтрой»"], "route_id": r_map["Подольск → Рязань"], "driver_id": d_map["Сидоров Сергей Сергеевич"],
@@ -515,8 +489,6 @@ async def seed_data(reset: bool = False):
                 "vehicle_id": None, "cargo_name": "Продукты питания", "weight_kg": 1200, "price": None, "status": "new"},
             {"client_id": c_map["ИП Петров"], "route_id": r_map["Химки → Тверь"], "driver_id": None,
                 "vehicle_id": None, "cargo_name": "Мебель", "weight_kg": 3000, "price": None, "status": "cancelled"},
-            {"client_id": c_map["ООО «СтройМир»"], "route_id": r_map["Москва → Смоленск"], "driver_id": d_map["Иванов Иван Иванович"],
-                "vehicle_id": v_map["А123ВС 77"], "cargo_name": "Кирпич", "weight_kg": 10000, "price": 45200, "status": "completed"},
             {"client_id": c_map["ООО «Логистика Плюс»"], "route_id": r_map["Москва → Нижний Новгород"], "driver_id": d_map["Волков Андрей Сергеевич"],
                 "vehicle_id": v_map["Р987СВ 99"], "cargo_name": "Электроника", "weight_kg": 2000, "price": 35000, "status": "assigned"},
             {"client_id": c_map["ИП Сидорова"], "route_id": r_map["Москва → Ярославль"], "driver_id": d_map["Козлов Илья Викторович"],
@@ -582,8 +554,12 @@ async def seed_data(reset: bool = False):
         now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         for index, order in enumerate(orders_data):
+            days_ago = order.pop(
+                "days_ago",
+                (len(orders_data) - index) % 7,
+            )
             created_at = now - timedelta(
-                days=(len(orders_data) - index) % 45,
+                days=days_ago,
                 hours=index % 8,
             )
             order["created_at"] = created_at
