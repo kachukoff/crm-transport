@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ErrorMessage from '../components/ErrorMessage';
+import DriverDashboard from '../components/DriverDashboard';
 import { formatCurrency, formatDate } from '../lib/format';
 import { getOrderStatusBadge, getOrderStatusLabel } from '../lib/orderStatus';
 
@@ -20,7 +21,6 @@ function Dashboard() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Водителю не нужно грузить общую статистику и все заказы
     if (user?.role === 'driver') {
       setLoading(false);
       return;
@@ -44,24 +44,7 @@ function Dashboard() {
 
   // Для водителя — упрощённый дашборд
   if (user?.role === 'driver') {
-    return (
-      <>
-        <div className="page-header">
-          <div>
-            <h2 className="page-header__title">{t('dashboard.title')}</h2>
-            <p className="page-header__subtitle">
-              {t('dashboard.welcome', { name: user.full_name })}
-            </p>
-          </div>
-        </div>
-        <div className="card">
-          <div className="card__header card__header--accent">
-            <h3 className="card__title">{t('dashboard.yourOrders')}</h3>
-          </div>
-          <p>{t('dashboard.driverHint')}</p>
-        </div>
-      </>
-    );
+    return <DriverDashboard />;
   }
 
   return (

@@ -6,13 +6,13 @@ import { useToast } from '../components/ToastContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
+import DropdownSelect from '../components/DropdownSelect';
 import DriverSelect from '../components/DriverSelect';
 import ErrorMessage from '../components/ErrorMessage';
 import { formatCurrency, formatDateTime, formatNumber } from '../lib/format';
 import { localizeVehicleBrand, localizeVehicleModel } from '../lib/vehicleNames';
 import {
   ORDER_STATUSES,
-  ORDER_STATUS_KEYS,
   getOrderStatusBadge,
   getOrderStatusLabel,
 } from '../lib/orderStatus';
@@ -113,9 +113,8 @@ function OrderDetail() {
   if (error) return <ErrorMessage message={error.message} />;
   if (!order) return <div style={{ padding: '20px' }}>{t('orderDetail.notFound')}</div>;
 
-  const handleStatusChange = (e) => {
-    const newStatus = e.target.value;
-    if (!newStatus) return;
+  const handleStatusChange = (newStatus) => {
+    if (!newStatus || newStatus === order.status) return;
     updateStatus.mutate(newStatus);
   };
 
@@ -176,8 +175,25 @@ function OrderDetail() {
     }
   };
 
-  const availableDrivers = drivers.filter(d => d.status === 'available' || d.id === order.driver_id);
-  const availableVehicles = vehicles.filter(v => v.status === 'available' || v.id === order.vehicle_id);
+  const availableStatuses =
+    order.status === 'completed'
+      ? ['completed']
+      : order.status === 'cancelled'
+        ? ['cancelled']
+        : ORDER_STATUSES;
+
+  const statusOptions = availableStatuses.map((status) => ({
+    value: status,
+    label: getOrderStatusLabel(t, status),
+  }));
+
+  const availableDrivers = drivers.filter(
+    d => d.status === 'available' || d.id === order.driver_id
+  );
+
+  const availableVehicles = vehicles.filter(
+    v => v.status === 'available' || v.id === order.vehicle_id
+  );
 
   return (
     <>
@@ -265,28 +281,16 @@ function OrderDetail() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             <div className="form-group">
               <label className="form-group__label">{t('orderDetail.currentStatus')}</label>
-              <select
-                className="select"
+              <DropdownSelect
+                className="driver-select--auto"
+                compact
+                options={statusOptions}
                 value={order.status}
                 onChange={handleStatusChange}
+                placeholder={getOrderStatusLabel(t, order.status)}
+                ariaLabel={t('orderDetail.currentStatus')}
                 disabled={updateStatus.isPending}
-              >
-                <option value={order.status} disabled>
-                  {t(ORDER_STATUS_KEYS[order.status] || ORDER_STATUS_KEYS.unknown)}
-                </option>
-
-                {ORDER_STATUSES.map((key) => {
-                  if (key === order.status) return null;
-                  if (order.status === 'completed' && key !== 'completed') return null;
-                  if (order.status === 'cancelled' && key !== 'cancelled') return null;
-
-                  return (
-                    <option key={key} value={key}>
-                      {t(ORDER_STATUS_KEYS[key])}
-                    </option>
-                  );
-                })}
-              </select>
+              />
               {updateStatus.isPending && (
                 <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                   {t('orderDetail.updating')}

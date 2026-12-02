@@ -99,6 +99,25 @@
       "status": "Status",
       "price": "Price",
       "date": "Date"
+    },
+    "driverDashboard": {
+      "active": "Active orders",
+      "completed": "Completed",
+      "earnings": "Earnings",
+      "total": "Total orders",
+      "weekly": "Earnings for 7 days",
+      "weeklySubtitle": "Completed order amount by day",
+      "recent": "Recent orders",
+      "recentSubtitle": "Your latest trips",
+      "noOrders": "You have no orders yet",
+      "noEarnings": "No completed orders yet",
+      "noEarningsHint": "The earnings chart will fill in automatically once you complete orders.",
+      "shift": "Shift",
+      "shiftStatus": "Status",
+      "shiftVehicle": "Vehicle",
+      "shiftToday": "Orders today",
+      "noVehicle": "Not assigned",
+      "openOrders": "Go to orders"
     }
   },
   "orders": {

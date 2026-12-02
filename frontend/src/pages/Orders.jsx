@@ -80,6 +80,7 @@ function Orders() {
   const { data: driversData } = useQuery({
     queryKey: ['drivers'],
     queryFn: () => api.get('/drivers/?limit=100'),
+    enabled: user?.role !== 'driver',
   });
   const drivers = driversData?.items ?? [];
 
@@ -173,16 +174,18 @@ function Orders() {
           allowEmpty
         />
 
-        <DriverSelect
-          className="driver-select--auto"
-          options={drivers}
-          value={driverFilter}
-          onChange={(value) => updateFilter('driver', value)}
-          placeholder={t('orders.allDrivers')}
-          searchPlaceholder={t('orders.driverSearchPlaceholder')}
-          emptyLabel={t('orders.allDrivers')}
-          allowEmpty
-        />
+        {user?.role !== 'driver' && (
+          <DriverSelect
+            className="driver-select--auto"
+            options={drivers}
+            value={driverFilter}
+            onChange={(value) => updateFilter('driver', value)}
+            placeholder={t('orders.allDrivers')}
+            searchPlaceholder={t('orders.driverSearchPlaceholder')}
+            emptyLabel={t('orders.allDrivers')}
+            allowEmpty
+          />
+        )}
 
         <DropdownSelect
           className="driver-select--auto"

@@ -41,61 +41,61 @@ function App() {
       } />
 
       <Route path="/clients" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Клиенты"><Clients /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/clients/:id" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Клиент"><ClientDetail /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/drivers" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Водители"><Drivers /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/drivers/:id" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Водитель"><DriverDetail /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/vehicles" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Машины"><Vehicles /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/vehicles/:id" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Машина"><VehicleDetail /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/pricing" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Тарифы"><Pricing /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/pricing/:id" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin', 'manager']}>
           <Layout title="Тариф"><PricingDetail /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/users" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin']}>
           <Layout title="Пользователи"><Users /></Layout>
         </ProtectedRoute>
       } />
 
       <Route path="/users/:id" element={
-        <ProtectedRoute>
+        <ProtectedRoute roles={['admin']}>
           <Layout title="Пользователь"><UserDetail /></Layout>
         </ProtectedRoute>
       } />

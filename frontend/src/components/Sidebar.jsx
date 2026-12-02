@@ -8,6 +8,7 @@ const navLinkClass = ({ isActive }) =>
 function Sidebar() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const isStaff = user?.role === 'admin' || user?.role === 'manager';
 
   return (
     <aside className="sidebar">
@@ -62,6 +63,8 @@ function Sidebar() {
           <span>{t('sidebar.orders')}</span>
         </NavLink>
 
+        {isStaff && (
+          <>
         <NavLink
           to="/clients"
           className={navLinkClass}
@@ -104,6 +107,9 @@ function Sidebar() {
           </svg>
           <span>{t('sidebar.vehicles')}</span>
         </NavLink>
+
+          </>
+        )}
 
         {(user?.role === 'admin' || user?.role === 'manager') && (
           <NavLink
