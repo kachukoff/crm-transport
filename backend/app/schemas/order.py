@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional
 
@@ -38,6 +38,11 @@ class OrderBase(BaseModel):
 
 class OrderCreate(OrderBase):
   pass
+
+class OrderUpdate(BaseModel):
+  cargo_name: Optional[str] = Field(None, max_length=255)
+  weight_kg: Optional[int] = Field(None, gt=0)
+  price: Optional[float] = Field(None, ge=0)
 
 # Схема для смены статуса
 class OrderStatusUpdate(BaseModel):

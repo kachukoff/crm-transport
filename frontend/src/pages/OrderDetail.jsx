@@ -29,6 +29,13 @@ function OrderDetail() {
   const [selectedDriverId, setSelectedDriverId] = useState('');
   const [selectedVehicleId, setSelectedVehicleId] = useState('');
 
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    cargo_name: '',
+    weight_kg: '',
+    price: '',
+  });
+
   const { data: order, isLoading, error } = useQuery({
     queryKey: ['order', id],
     queryFn: () => api.get(`/orders/${id}`),
@@ -38,10 +45,10 @@ function OrderDetail() {
     queryKey: ['drivers'],
     queryFn: () => api.get('/drivers/?limit=100'),
   });
-  
+
   const drivers = driversData?.items ?? [];
 
-  const { data: vehiclesData } = useQuery({ 
+  const { data: vehiclesData } = useQuery({
     queryKey: ['vehicles'],
     queryFn: () => api.get('/vehicles/?limit=100'),
   });
@@ -74,6 +81,19 @@ function OrderDetail() {
     },
     onError: (err) => {
       toast.error(t('orderDetail.assignError', { message: err.message }));
+    },
+  });
+
+  const updateOrder = useMutation({
+    mutationFn: (data) => api.patch(`/orders/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['order', id] });
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      setIsEditModalOpen(false);
+      toast.success(t('orderDetail.updated'));
+    },
+    onError: (err) => {
+      toast.error(t('orderDetail.updateError', { message: err.message }));
     },
   });
 
@@ -110,6 +130,43 @@ function OrderDetail() {
     assignDriver.mutate({
       driver_id: Number(selectedDriverId),
       vehicle_id: Number(selectedVehicleId),
+    });
+  };
+
+  const handleEditOpen = () => {
+    setEditFormData({
+      cargo_name: order.cargo_name || '',
+      weight_kg: order.weight_kg ?? '',
+      price: order.price ?? '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleEditSubmit = (e) => {
+    e.preventDefault();
+
+    const weight = editFormData.weight_kg === ''
+      ? null
+      : Number(editFormData.weight_kg);
+
+    const price = editFormData.price === ''
+      ? null
+      : Number(editFormData.price);
+
+    if (weight !== null && (!Number.isFinite(weight) || weight <= 0)) {
+      toast.error(t('orderDetail.invalidWeight'));
+      return;
+    }
+
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+      toast.error(t('orderDetail.invalidPrice'));
+      return;
+    }
+
+    updateOrder.mutate({
+      cargo_name: editFormData.cargo_name.trim() || null,
+      weight_kg: weight,
+      price,
     });
   };
 
@@ -242,6 +299,14 @@ function OrderDetail() {
                 <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', margin: '10px 0' }} />
 
                 <button
+                  className="btn btn--secondary btn--block"
+                  onClick={handleEditOpen}
+                  disabled={order.status === 'completed' || order.status === 'cancelled'}
+                >
+                  {t('orderDetail.edit')}
+                </button>
+
+                <button
                   className="btn btn--primary btn--block"
                   onClick={() => setIsAssignModalOpen(true)}
                   disabled={order.status === 'completed' || order.status === 'cancelled'}
@@ -325,6 +390,75 @@ function OrderDetail() {
             </button>
             <button type="submit" className="btn btn--primary" disabled={assignDriver.isPending}>
               {assignDriver.isPending ? t('common.saving') : t('orderDetail.assign')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title={t('orderDetail.editTitle')}
+      >
+        <form onSubmit={handleEditSubmit}>
+          <div className="form-group">
+            <label className="form-group__label">{t('orderDetail.cargo')}</label>
+            <input
+              className="input"
+              value={editFormData.cargo_name}
+              onChange={(e) => setEditFormData({
+                ...editFormData,
+                cargo_name: e.target.value,
+              })}
+              placeholder={t('orderDetail.cargoPlaceholder')}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-group__label">{t('orderDetail.weight')}</label>
+            <input
+              className="input"
+              type="number"
+              min="1"
+              value={editFormData.weight_kg}
+              onChange={(e) => setEditFormData({
+                ...editFormData,
+                weight_kg: e.target.value,
+              })}
+              placeholder={t('orderDetail.weightPlaceholder')}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-group__label">{t('orderDetail.price')}</label>
+            <input
+              className="input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={editFormData.price}
+              onChange={(e) => setEditFormData({
+                ...editFormData,
+                price: e.target.value,
+              })}
+              placeholder={t('orderDetail.pricePlaceholder')}
+            />
+          </div>
+
+          <div className="form-group" style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={updateOrder.isPending}
+            >
+              {updateOrder.isPending ? t('common.saving') : t('common.save')}
             </button>
           </div>
         </form>

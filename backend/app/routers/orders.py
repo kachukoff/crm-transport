@@ -13,6 +13,7 @@ from app.models.vehicle import Vehicle
 from app.models.user import User
 from app.schemas.order import (
     OrderCreate,
+    OrderUpdate,
     OrderResponse,
     OrderStatusUpdate,
     OrderListResponse,
@@ -181,6 +182,30 @@ async def get_single_order(
             )
 
     return db_order
+
+
+# --- РЕДАКТИРОВАНИЕ ЗАКАЗА (только персонал) ---
+@router.patch(
+    "/{order_id}",
+    response_model=OrderResponse,
+    dependencies=[Depends(require_staff)]
+)
+async def update_order(
+    order_id: int,
+    data: OrderUpdate,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(Order).where(Order.id == order_id))
+    db_order = result.scalar_one_or_none()
+
+    if db_order is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    for key, value in data.model_dump(exclude_unset=True).items():
+        setattr(db_order, key, value)
+
+    await db.commit()
+    return await get_order_with_relations(order_id, db)
 
 
 # --- СМЕНА СТАТУСА (для персонала И водителей) ---

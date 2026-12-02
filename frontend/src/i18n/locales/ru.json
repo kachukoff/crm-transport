@@ -179,7 +179,17 @@
     "assignmentSaved": "Назначение сохранено",
     "assignError": "Ошибка при назначении: {{message}}",
     "deleted": "Заказ удалён",
-    "assignRequired": "Выберите водителя и машину"
+    "assignRequired": "Выберите водителя и машину",
+    "edit": "Редактировать заказ",
+    "editTitle": "Редактировать заказ",
+    "cargoPlaceholder": "Например, мебель",
+    "weight": "Вес, кг",
+    "weightPlaceholder": "Например, 1200",
+    "pricePlaceholder": "Например, 19000",
+    "updated": "Заказ обновлён",
+    "updateError": "Ошибка при обновлении: {{message}}",
+    "invalidWeight": "Вес должен быть больше 0",
+    "invalidPrice": "Стоимость не может быть отрицательной"
   },
   "clientTypes": {
     "legal": "Юридическое лицо",

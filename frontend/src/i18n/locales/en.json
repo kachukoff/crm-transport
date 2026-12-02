@@ -180,7 +180,17 @@
     "assignmentSaved": "Assignment saved",
     "assignError": "Assignment error: {{message}}",
     "deleted": "Order deleted",
-    "assignRequired": "Select a driver and a vehicle"
+    "assignRequired": "Select a driver and a vehicle",
+    "edit": "Edit order",
+    "editTitle": "Edit order",
+    "cargoPlaceholder": "For example, furniture",
+    "weight": "Weight, kg",
+    "weightPlaceholder": "For example, 1200",
+    "pricePlaceholder": "For example, 19000",
+    "updated": "Order updated",
+    "updateError": "Error updating order: {{message}}",
+    "invalidWeight": "Weight must be greater than 0",
+    "invalidPrice": "Price cannot be negative"
   },
   "clientTypes": {
     "legal": "Legal entity",
