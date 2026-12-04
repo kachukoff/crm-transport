@@ -1,13 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../api/client';
+import { formatCurrency, formatDate } from '../lib/format';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
 
 function Header({ sidebarCollapsed, onToggleSidebar }) {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const notificationsRef = useRef(null);
+
+  const { data: newOrdersData } = useQuery({
+    queryKey: ['notifications', 'new-orders'],
+    queryFn: () => api.get('/orders/?status=new&limit=20&sort_by=date&sort_order=desc'),
+    enabled: user?.role !== 'driver',
+    refetchInterval: 30000,
+  });
+
+  const newOrders = newOrdersData?.items ?? [];
+  const newOrdersCount = newOrdersData?.total ?? 0;
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsNotificationsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
+
+  const openOrder = (orderId) => {
+    setIsNotificationsOpen(false);
+    navigate(`/orders/${orderId}`);
+  };
+
+  const openAllNewOrders = () => {
+    setIsNotificationsOpen(false);
+    navigate('/orders?status=new');
+  };
 
   return (
     <header className="header">
@@ -26,46 +78,86 @@ function Header({ sidebarCollapsed, onToggleSidebar }) {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-
-        <div className="header__search">
-          <svg className="header__search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            className="header__search-input"
-            placeholder={t('header.search')}
-            aria-label={t('header.search')}
-          />
-        </div>
       </div>
 
       <div className="header__right">
-        <button
-          type="button"
-          className="header__icon-btn"
-          title={t('header.settings')}
-          aria-label={t('header.settings')}
-          onClick={() => navigate('/profile')}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" />
-          </svg>
-        </button>
+        {user?.role !== 'driver' && (
+          <div className="header__notifications" ref={notificationsRef}>
+            <button
+              type="button"
+              className={`header__icon-btn${isNotificationsOpen ? ' is-active' : ''}`}
+              title={t('header.notifications')}
+              aria-label={t('header.notifications')}
+              aria-haspopup="menu"
+              aria-expanded={isNotificationsOpen}
+              onClick={() => setIsNotificationsOpen((open) => !open)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 01-3.46 0" />
+              </svg>
+              {newOrdersCount > 0 && (
+                <span className="header__badge">
+                  {newOrdersCount > 99 ? '99+' : newOrdersCount}
+                </span>
+              )}
+            </button>
 
-        <button
-          type="button"
-          className="header__icon-btn"
-          title={t('header.notifications')}
-          aria-label={t('header.notifications')}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 01-3.46 0" />
-          </svg>
-        </button>
+            {isNotificationsOpen && (
+              <div className="notifications" role="menu">
+                <div className="notifications__header">
+                  <span>{t('header.newOrders')}</span>
+                  <span className="notifications__count">{newOrdersCount}</span>
+                </div>
+
+                {newOrders.length === 0 ? (
+                  <div className="notifications__empty">
+                    {t('header.noNewOrders')}
+                  </div>
+                ) : (
+                  <div className="notifications__list">
+                    {newOrders.map((order) => (
+                      <button
+                        key={order.id}
+                        type="button"
+                        className="notifications__item"
+                        role="menuitem"
+                        onClick={() => openOrder(order.id)}
+                      >
+                        <div className="notifications__item-top">
+                          <strong>#{order.id}</strong>
+                          <span>{formatDate(order.created_at, i18n.language)}</span>
+                        </div>
+                        <div className="notifications__item-route">
+                          {order.route
+                            ? `${order.route.from_address} → ${order.route.to_address}`
+                            : order.cargo_name || '—'}
+                        </div>
+                        <div className="notifications__item-bottom">
+                          <span>{order.client?.name || '—'}</span>
+                          <strong>
+                            {order.price != null
+                              ? formatCurrency(order.price, i18n.language)
+                              : '—'}
+                          </strong>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="notifications__footer"
+                  role="menuitem"
+                  onClick={openAllNewOrders}
+                >
+                  {t('header.allNewOrders')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         <button
           type="button"
@@ -95,7 +187,7 @@ function Header({ sidebarCollapsed, onToggleSidebar }) {
 
         <LanguageSwitcher />
 
-      <UserMenu />
+        <UserMenu />
       </div>
     </header>
   );
