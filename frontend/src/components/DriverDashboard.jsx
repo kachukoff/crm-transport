@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import ErrorMessage from './ErrorMessage';
 import SortableTh from './SortableTh';
+import RouteCell from './RouteCell';
 import { formatCurrency, formatDate } from '../lib/format';
 import { getDriverStatusBadge, getDriverStatusLabel } from '../lib/driverStatus';
 import {
@@ -319,11 +320,7 @@ function DriverDashboard() {
                     style={{ cursor: 'pointer' }}
                   >
                     <td>#{order.id}</td>
-                    <td>
-                      {order.route
-                        ? `${order.route.from_address} → ${order.route.to_address}`
-                        : '—'}
-                    </td>
+                    <td><RouteCell route={order.route} /></td>
                     <td>
                       <span className={`badge ${getOrderStatusBadge(order.status)}`}>
                         {getOrderStatusLabel(t, order.status)}

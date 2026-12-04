@@ -9,6 +9,7 @@ import SortableTh from '../components/SortableTh';
 import DriverSelect from '../components/DriverSelect';
 import DropdownSelect from '../components/DropdownSelect';
 import ErrorMessage from '../components/ErrorMessage';
+import RouteCell from '../components/RouteCell';
 import { formatCurrency, formatDate } from '../lib/format';
 import {
   ORDER_STATUSES,
@@ -237,7 +238,7 @@ function Orders() {
                 >
                   <td><strong>#{order.id}</strong></td>
                   <td>{order.client?.name || '—'}</td>
-                  <td>{order.route ? `${order.route.from_address} → ${order.route.to_address}` : '—'}</td>
+                  <td><RouteCell route={order.route} /></td>
                   <td>{order.driver?.full_name || '—'}</td>
                   <td className="table__cell-muted">{order.vehicle?.plate_number || '—'}</td>
                   <td>

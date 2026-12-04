@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ErrorMessage from '../components/ErrorMessage';
 import DriverDashboard from '../components/DriverDashboard';
+import RouteCell from '../components/RouteCell';
 import { formatCurrency, formatDate } from '../lib/format';
 import {
   ORDER_STATUSES,
@@ -265,7 +266,7 @@ function Dashboard() {
                   <tr key={order.id}>
                     <td>#{order.id}</td>
                     <td>{order.client?.name || '—'}</td>
-                    <td>{order.route ? `${order.route.from_address} → ${order.route.to_address}` : '—'}</td>
+                    <td><RouteCell route={order.route} /></td>
                     <td>
                       <span className={`badge ${getOrderStatusBadge(order.status)}`}>
                         {getOrderStatusLabel(t, order.status)}

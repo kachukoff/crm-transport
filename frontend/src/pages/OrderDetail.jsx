@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
 import DropdownSelect from '../components/DropdownSelect';
 import DriverSelect from '../components/DriverSelect';
+import RouteCell from '../components/RouteCell';
 import ErrorMessage from '../components/ErrorMessage';
 import { formatCurrency, formatDateTime, formatNumber } from '../lib/format';
 import { localizeVehicleBrand, localizeVehicleModel } from '../lib/vehicleNames';
@@ -234,7 +235,7 @@ function OrderDetail() {
             <div className="profile__row">
               <div className="profile__label">{t('orderDetail.route')}</div>
               <div className="profile__value">
-                {order.route ? `${order.route.from_address} → ${order.route.to_address}` : '—'}
+                <RouteCell route={order.route} showDistance />
               </div>
             </div>
             <div className="profile__row">

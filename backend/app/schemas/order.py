@@ -22,6 +22,7 @@ class VehicleShort(BaseModel):
 class RouteShort(BaseModel):
   from_address: str
   to_address: str
+  distance_km: Optional[int] = None
   class Config:
     from_attributes = True
 

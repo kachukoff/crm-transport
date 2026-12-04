@@ -8,7 +8,8 @@
     "create": "Create",
     "save": "Save",
     "close": "Close",
-    "inDevelopment": "Coming soon"
+    "inDevelopment": "Coming soon",
+    "km": "km"
   },
   "header": {
     "menu": "Menu",
