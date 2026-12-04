@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "CRM Транспорт",
+    "appName": "ТрансЛогика",
     "loading": "Загрузка...",
     "noData": "Нет данных",
     "cancel": "Отмена",
@@ -18,9 +18,12 @@
     "themeToDark": "Включить тёмную тему",
     "themeToLight": "Включить светлую тему",
     "language": "Сменить язык",
-    "profile": "Профиль",
+    "profile": "Настройки",
     "collapseSidebar": "Свернуть меню",
-    "expandSidebar": "Развернуть меню"
+    "expandSidebar": "Развернуть меню",
+    "newOrders": "Новые заказы",
+    "noNewOrders": "Новых заказов нет",
+    "allNewOrders": "Все новые заказы →"
   },
   "roles": {
     "admin": "Администратор",
@@ -90,7 +93,7 @@
       "newOrders": "Новые заявки"
     },
     "recentOrders": "Последние заказы",
-    "recentSubtitle": "5 последних изменений",
+    "recentSubtitle": "Последние изменения",
     "allOrders": "Все заказы →",
     "table": {
       "number": "№",
@@ -118,7 +121,16 @@
       "shiftToday": "Заказов сегодня",
       "noVehicle": "Не назначена",
       "openOrders": "Перейти к заказам"
-    }
+    },
+    "weeklyTitle": "Заказы за 7 дней",
+    "weeklySubtitle": "Количество заказов по дням",
+    "financeTitle": "Финансы за месяц",
+    "revenueMonth": "Выручка за месяц",
+    "revenueToday": "Выручка сегодня",
+    "completedMonth": "Выполнено за месяц",
+    "cancelledMonth": "Отменено за месяц",
+    "statusTitle": "Статусы заказов",
+    "statusSubtitle": "Распределение по всем заказам"
   },
   "orders": {
     "searchPlaceholder": "Поиск по номеру, клиенту или маршруту...",
@@ -436,8 +448,8 @@
     "deleted": "Пользователь удалён"
   },
   "profile": {
-    "title": "Мой профиль",
-    "subtitle": "Личные данные и безопасность",
+    "title": "Настройки",
+    "subtitle": "Профиль, безопасность и оформление",
     "personal": "Личные данные",
     "fullName": "ФИО",
     "email": "Email",
@@ -460,6 +472,23 @@
       "letterDigit": "Пароль должен содержать буквы и цифры",
       "mismatch": "Пароли не совпадают",
       "same": "Новый пароль должен отличаться от текущего"
-    }
+    },
+    "personalHint": "Данные профиля. ФИО и email меняет администратор.",
+    "securityHint": "Смените пароль или выйдите из аккаунта.",
+    "appearanceTitle": "Оформление",
+    "appearanceHint": "Тема и язык интерфейса.",
+    "theme": "Тема",
+    "themeHint": "Светлая или тёмная тема интерфейса.",
+    "themeDark": "Тёмная",
+    "themeLight": "Светлая",
+    "language": "Язык",
+    "languageHint": "Язык интерфейса.",
+    "logout": "Выйти из аккаунта",
+    "tabs": {
+      "profile": "Профиль",
+      "security": "Безопасность",
+      "appearance": "Оформление"
+    },
+    "back": "← На главную"
   }
 }

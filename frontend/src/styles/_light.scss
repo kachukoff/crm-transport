@@ -206,3 +206,23 @@ html:not(.theme-dark) .badge--primary {
   background: #ded4ff;
   color: #3f2fb0;
 }
+// Более насыщенные пастельные карточки в светлой теме
+html:not(.theme-dark) .card--accent-primary {
+  --metric-bg: #c7b6ff;
+  --metric-border: #b39dff;
+}
+
+html:not(.theme-dark) .card--accent-success {
+  --metric-bg: #b5eeda;
+  --metric-border: #99e3ca;
+}
+
+html:not(.theme-dark) .card--accent-warning {
+  --metric-bg: #ffd18a;
+  --metric-border: #ffc16b;
+}
+
+html:not(.theme-dark) .card--accent-info {
+  --metric-bg: #b3d9ff;
+  --metric-border: #97c9f7;
+}

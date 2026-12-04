@@ -15,6 +15,8 @@ from app.schemas.order import OrderResponse
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
+COMPLETED_STATUSES = {"delivered", "completed"}
+
 
 @router.get("/summary")
 async def get_dashboard_summary(db: AsyncSession = Depends(get_db)):
@@ -38,11 +40,77 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)):
         )
     )
 
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = today_start.replace(day=1)
+    week_start = today_start - timedelta(days=6)
+
+    month_result = await db.execute(
+        select(Order.status, Order.price, Order.created_at)
+        .where(Order.created_at >= month_start)
+    )
+    month_orders = month_result.all()
+
+    week_result = await db.execute(
+        select(Order.status, Order.price, Order.created_at)
+        .where(Order.created_at >= week_start)
+    )
+    week_orders = week_result.all()
+
+    status_result = await db.execute(
+        select(Order.status, func.count(Order.id))
+        .group_by(Order.status)
+    )
+    status_counts = {
+        status: count for status, count in status_result.all()
+    }
+
+    revenue_month = sum(
+        float(price or 0)
+        for status, price, _ in month_orders
+        if status in COMPLETED_STATUSES
+    )
+    revenue_today = sum(
+        float(price or 0)
+        for status, price, created_at in month_orders
+        if status in COMPLETED_STATUSES and created_at >= today_start
+    )
+
+    weekly = []
+    for offset in range(7):
+        day = today_start.date() - timedelta(days=6 - offset)
+        day_orders = [
+            (status, price)
+            for status, price, created_at in week_orders
+            if created_at and created_at.date() == day
+        ]
+        weekly.append({
+            "date": day.isoformat(),
+            "orders": len(day_orders),
+            "revenue": sum(
+                float(price or 0)
+                for status, price in day_orders
+                if status in COMPLETED_STATUSES
+            ),
+        })
+
     return {
         "active_orders": active_orders.scalar(),
         "new_orders": new_orders.scalar(),
         "available_vehicles": available_vehicles.scalar(),
         "active_drivers": active_drivers.scalar(),
+        "revenue_month": revenue_month,
+        "revenue_today": revenue_today,
+        "completed_month": sum(
+            1 for status, _, _ in month_orders
+            if status in COMPLETED_STATUSES
+        ),
+        "cancelled_month": sum(
+            1 for status, _, _ in month_orders
+            if status == "cancelled"
+        ),
+        "status_counts": status_counts,
+        "weekly": weekly,
     }
 
 
@@ -79,7 +147,7 @@ async def get_driver_dashboard(
     orders = orders_result.scalars().all()
 
     active_statuses = {"new", "assigned", "in_progress"}
-    completed_statuses = {"delivered", "completed"}
+    completed_statuses = COMPLETED_STATUSES
 
     completed_orders = [
         order for order in orders

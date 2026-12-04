@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "CRM Transport",
+    "appName": "TransLogica",
     "loading": "Loading...",
     "noData": "No data",
     "cancel": "Cancel",
@@ -18,9 +18,12 @@
     "themeToDark": "Switch to dark theme",
     "themeToLight": "Switch to light theme",
     "language": "Change language",
-    "profile": "Profile",
+    "profile": "Settings",
     "collapseSidebar": "Collapse menu",
-    "expandSidebar": "Expand menu"
+    "expandSidebar": "Expand menu",
+    "newOrders": "New orders",
+    "noNewOrders": "No new orders",
+    "allNewOrders": "All new orders →"
   },
   "roles": {
     "admin": "Administrator",
@@ -90,7 +93,7 @@
       "newOrders": "New requests"
     },
     "recentOrders": "Recent orders",
-    "recentSubtitle": "5 latest changes",
+    "recentSubtitle": "Latest changes",
     "allOrders": "All orders →",
     "table": {
       "number": "#",
@@ -118,7 +121,16 @@
       "shiftToday": "Orders today",
       "noVehicle": "Not assigned",
       "openOrders": "Go to orders"
-    }
+    },
+    "weeklyTitle": "Orders for 7 days",
+    "weeklySubtitle": "Number of orders by day",
+    "financeTitle": "Monthly finance",
+    "revenueMonth": "Revenue this month",
+    "revenueToday": "Revenue today",
+    "completedMonth": "Completed this month",
+    "cancelledMonth": "Cancelled this month",
+    "statusTitle": "Order statuses",
+    "statusSubtitle": "Distribution across all orders"
   },
   "orders": {
     "searchPlaceholder": "Search by number, client or route...",
@@ -437,8 +449,8 @@
     "deleted": "User deleted"
   },
   "profile": {
-    "title": "My profile",
-    "subtitle": "Personal data and security",
+    "title": "Settings",
+    "subtitle": "Profile, security and appearance",
     "personal": "Personal data",
     "fullName": "Full name",
     "email": "Email",
@@ -461,6 +473,23 @@
       "letterDigit": "Password must contain letters and digits",
       "mismatch": "Passwords do not match",
       "same": "New password must differ from the current one"
-    }
+    },
+    "personalHint": "Profile data. Name and email are changed by an administrator.",
+    "securityHint": "Change your password or sign out.",
+    "appearanceTitle": "Appearance",
+    "appearanceHint": "Interface theme and language.",
+    "theme": "Theme",
+    "themeHint": "Light or dark interface theme.",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "language": "Language",
+    "languageHint": "Interface language.",
+    "logout": "Sign out",
+    "tabs": {
+      "profile": "Profile",
+      "security": "Security",
+      "appearance": "Appearance"
+    },
+    "back": "← Back to dashboard"
   }
 }
