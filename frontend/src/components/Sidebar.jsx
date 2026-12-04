@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 
@@ -6,8 +6,9 @@ const navLinkClass = ({ isActive }) =>
   isActive ? 'sidebar__link is-active' : 'sidebar__link';
 
 function Sidebar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const isStaff = user?.role === 'admin' || user?.role === 'manager';
 
   return (
@@ -140,10 +141,7 @@ function Sidebar() {
             <span>{t('sidebar.users')}</span>
           </NavLink>
         )}
-      </nav>
-
-      <div className="sidebar__footer">
-        <NavLink
+                <NavLink
           to="/profile"
           className={navLinkClass}
           data-tooltip={t('sidebar.settings')}
@@ -155,6 +153,26 @@ function Sidebar() {
           </svg>
           <span>{t('sidebar.settings')}</span>
         </NavLink>
+      </nav>
+
+      <div className="sidebar__footer">
+        <button
+          type="button"
+          className="sidebar__link sidebar__logout"
+          data-tooltip={t('sidebar.logout')}
+          aria-label={t('sidebar.logout')}
+          onClick={async () => {
+            await logout();
+            navigate('/login');
+          }}
+        >
+          <svg className="sidebar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>{t('sidebar.logout')}</span>
+        </button>
       </div>
     </aside>
   );
