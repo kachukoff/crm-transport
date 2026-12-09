@@ -1,21 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import Sidebar from './Sidebar.jsx';
 import Header from './Header.jsx';
+import { toggleSidebar } from '../store/uiSlice';
 
 function Layout({ children }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem('sidebar-collapsed') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const dispatch = useDispatch();
+  const sidebarCollapsed = useSelector((state) => state.ui.sidebarCollapsed);
 
   useEffect(() => {
     try {
       localStorage.setItem('sidebar-collapsed', String(sidebarCollapsed));
     } catch {
-      // localStorage может быть недоступен
+      return;
     }
   }, [sidebarCollapsed]);
 
@@ -25,7 +22,7 @@ function Layout({ children }) {
       <div className="main">
         <Header
           sidebarCollapsed={sidebarCollapsed}
-          onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          onToggleSidebar={() => dispatch(toggleSidebar())}
         />
         <div className="content">
           {children}

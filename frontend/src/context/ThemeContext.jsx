@@ -1,46 +1,27 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  toggleTheme as toggleThemeAction,
+  setTheme as setThemeAction,
+} from '../store/themeSlice';
 
-const ThemeContext = createContext(null);
-const STORAGE_KEY = 'theme';
-
-function getInitialTheme() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // localStorage может быть недоступен
-  }
-
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
-
-export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(getInitialTheme);
+export function useTheme() {
+  const theme = useSelector((state) => state.theme.value);
+  const dispatch = useDispatch();
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('theme-dark', theme === 'dark');
+    document.documentElement.classList.toggle('theme-dark', theme === 'dark');
 
     try {
-      localStorage.setItem(STORAGE_KEY, theme);
+      localStorage.setItem('theme', theme);
     } catch {
-      // localStorage может быть недоступен
+      return;
     }
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  return {
+    theme,
+    toggleTheme: () => dispatch(toggleThemeAction()),
+    setTheme: (value) => dispatch(setThemeAction(value)),
   };
-
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
-}
-
-export function useTheme() {
-  return useContext(ThemeContext);
 }
