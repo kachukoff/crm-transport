@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -9,13 +8,6 @@ import { formatCurrency } from '../lib/format';
 export default function Landing() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const { data: stats } = useQuery({
-    queryKey: ['public-stats'],
-    queryFn: () => api.get('/public/stats'),
-  });
-
-  const directions = stats?.routes ?? [];
-
   const [estimateForm, setEstimateForm] = useState({
     from_address: '',
     to_address: '',
@@ -86,7 +78,6 @@ export default function Landing() {
       <main className="landing__main">
         <section className="landing__hero landing__hero--split">
           <div className="landing__hero-copy">
-            {/* <span className="landing__eyebrow">{t('public.eyebrow')}</span> */}
             <h1>{t('public.heroTitleLead')} <span className="landing__accent">{t('public.heroTitleAccent')}</span></h1>
             <p>{t('public.heroSubtitle')}</p>
 
@@ -210,46 +201,6 @@ export default function Landing() {
             </div>
           </div>
         </section>
-
-        {/* <section className="landing__stats">
-          <div>
-            <strong>{stats?.clients ?? '—'}</strong>
-            <span>{t('public.statClientsLabel')}</span>
-          </div>
-          <div>
-            <strong>{stats?.vehicles ?? '—'}</strong>
-            <span>{t('public.statVehiclesLabel')}</span>
-          </div>
-          <div>
-            <strong>{stats?.orders ?? '—'}</strong>
-            <span>{t('public.statOrdersLabel')}</span>
-          </div>
-          <div>
-            <strong>24/7</strong>
-            <span>{t('public.statSupportLabel')}</span>
-          </div>
-        </section> */}
-
-        {/* <section className="landing__directions" id="routes">
-          <div className="landing__section-head">
-            <span className="landing__eyebrow">{t('public.directionsEyebrow')}</span>
-            <h2>{t('public.directionsTitle')}</h2>
-            <p>{t('public.directionsSubtitle')}</p>
-          </div>
-          <div className="landing__routes-board">
-            {directions.map((route) => (
-              <div className="landing__route-row" key={route.id}>
-                <span className="landing__route-city">{route.from_address}</span>
-                <span className="landing__route-arrow">→</span>
-                <strong className="landing__route-city">{route.to_address}</strong>
-                {route.distance_km != null && (
-                  <span className="landing__route-distance">{route.distance_km} км</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </section> */}
-
         <section className="landing__features" id="features">
           <span className="landing__eyebrow">{t('public.featuresEyebrow')}</span>
           <article className="landing__feature">
