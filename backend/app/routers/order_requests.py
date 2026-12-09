@@ -11,11 +11,13 @@ from app.models.order import Order
 from app.models.pricing import PricingRule
 from app.services.geo import estimate_distance_km
 from app.models.order_request import OrderRequest
+from app.models.user import User
 from app.models.route import Route
 from app.models.vehicle import Vehicle
 from app.schemas.order_request import (
     OrderRequestCreate,
     OrderRequestListResponse,
+    OrderRequestConvertResponse,
     OrderRequestResponse,
     OrderRequestStatusUpdate,
     PublicEstimateRequest,
@@ -154,6 +156,85 @@ async def get_order_requests(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+@router.post(
+    "/{request_id}/convert",
+    response_model=OrderRequestConvertResponse,
+)
+async def convert_order_request(
+    request_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_staff),
+):
+    result = await db.execute(
+        select(OrderRequest).where(OrderRequest.id == request_id)
+    )
+    request = result.scalar_one_or_none()
+
+    if request is None:
+        raise HTTPException(status_code=404, detail="Заявка не найдена")
+
+    if request.status != "new" or request.order_id is not None:
+        raise HTTPException(status_code=400, detail="Заявка уже обработана")
+
+    client_result = await db.execute(
+        select(Client).where(Client.phone == request.phone)
+    )
+    client = client_result.scalar_one_or_none()
+
+    if client is None:
+        client = Client(
+            name=request.name,
+            phone=request.phone,
+            email=request.email,
+            type="legal",
+        )
+        db.add(client)
+        await db.flush()
+
+    route_result = await db.execute(
+        select(Route).where(
+            func.lower(Route.from_address) == request.from_address.strip().lower(),
+            func.lower(Route.to_address) == request.to_address.strip().lower(),
+        )
+    )
+    route = route_result.scalar_one_or_none()
+
+    if route is None:
+        route = Route(
+            from_address=request.from_address.strip(),
+            to_address=request.to_address.strip(),
+            distance_km=estimate_distance_km(
+                request.from_address,
+                request.to_address,
+            ),
+        )
+        db.add(route)
+        await db.flush()
+
+    order = Order(
+        client_id=client.id,
+        route_id=route.id,
+        cargo_name=request.cargo_name,
+        weight_kg=request.weight_kg,
+        source="public_request",
+        status="new",
+        created_by=current_user.id,
+    )
+    db.add(order)
+    await db.flush()
+
+    request.status = "processed"
+    request.processed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    request.order_id = order.id
+
+    await db.commit()
+
+    return OrderRequestConvertResponse(
+        request_id=request.id,
+        order_id=order.id,
     )
 
 

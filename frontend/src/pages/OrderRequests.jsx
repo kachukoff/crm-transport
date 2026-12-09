@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ErrorMessage from '../components/ErrorMessage';
@@ -11,6 +12,7 @@ const STATUSES = ['new', 'processed', 'rejected'];
 export default function OrderRequests() {
   const { t } = useTranslation();
   const toast = useToast();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -26,6 +28,17 @@ export default function OrderRequests() {
       toast.success(t('requests.updated'));
     },
     onError: (err) => toast.error(t('requests.updateError', { message: err.message })),
+  });
+
+  const convertRequest = useMutation({
+    mutationFn: (id) => api.post(`/order-requests/${id}/convert`),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['order-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      toast.success(t('requests.converted'));
+      navigate(`/orders/${data.order_id}`);
+    },
+    onError: (err) => toast.error(t('requests.convertError', { message: err.message })),
   });
 
   const requests = data?.items ?? [];
@@ -100,8 +113,8 @@ export default function OrderRequests() {
                   <td>
                     {request.status === 'new' && (
                       <div className="requests-actions">
-                        <button type="button" className="btn btn--primary btn--sm" onClick={() => updateStatus.mutate({ id: request.id, status: 'processed' })}>
-                          {t('requests.process')}
+                        <button type="button" className="btn btn--primary btn--sm" onClick={() => convertRequest.mutate(request.id)}>
+                          {t('requests.convert')}
                         </button>
                         <button type="button" className="btn btn--danger btn--sm" onClick={() => updateStatus.mutate({ id: request.id, status: 'rejected' })}>
                           {t('requests.reject')}

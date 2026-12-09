@@ -622,6 +622,9 @@
     "process": "Process",
     "reject": "Reject",
     "updated": "Request status updated",
-    "updateError": "Update error: {{message}}"
+    "updateError": "Update error: {{message}}",
+    "convert": "Create order",
+    "converted": "Order created",
+    "convertError": "Could not create order: {{message}}"
   }
 }

@@ -39,6 +39,7 @@ class OrderRequestResponse(BaseModel):
     weight_kg: Optional[int] = None
     comment: Optional[str] = None
     status: str
+    order_id: Optional[int] = None
     created_at: datetime
     processed_at: Optional[datetime] = None
 
@@ -63,6 +64,11 @@ class OrderRequestStatusUpdate(BaseModel):
         if value not in allowed:
             raise ValueError("Недопустимый статус заявки")
         return value
+
+
+class OrderRequestConvertResponse(BaseModel):
+    request_id: int
+    order_id: int
 
 
 class PublicEstimateRequest(BaseModel):

@@ -622,6 +622,9 @@
     "process": "Обработать",
     "reject": "Отклонить",
     "updated": "Статус заявки обновлён",
-    "updateError": "Ошибка обновления: {{message}}"
+    "updateError": "Ошибка обновления: {{message}}",
+    "convert": "Создать заказ",
+    "converted": "Заказ создан",
+    "convertError": "Не удалось создать заказ: {{message}}"
   }
 }
