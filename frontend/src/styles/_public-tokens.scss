@@ -2,11 +2,11 @@
 // marketing page always stays dark regardless of the user's saved theme.
 :root {
   --public-white: #ffffff;
-  --public-hero-start: #18142a;
-  --public-hero-border: #30274c;
-  --public-card-border: #28213d;
-  --public-row-alt: #14121f;
-  --public-contact-border: #2d2744;
+  --public-hero-start: #211b34;
+  --public-hero-border: #3b3158;
+  --public-card-border: rgba(167, 139, 250, 0.18);
+  --public-row-alt: #1a1729;
+  --public-contact-border: #3d3558;
   --public-footer-bg: #0a0811;
   --public-footer-border: #1d182c;
   --public-cta-start: #6d4df2;
@@ -19,10 +19,10 @@
   --public-step-num: #c4b5fd;
   --public-audience-text: #e7e1f7;
   --public-bg: #0c0a15;
-  --public-surface: #14111f;
-  --public-surface-2: #1b1729;
-  --public-surface-raised: #1a1628;
-  --public-surface-deep: #12101b;
+  --public-surface: #1e1930;
+  --public-surface-2: #27203b;
+  --public-surface-raised: #27213c;
+  --public-surface-deep: #1a1529;
   --public-text: #f4f1ff;
   --public-text-muted: #9d94b8;
   --public-text-subtle: #746b8d;
@@ -39,9 +39,14 @@
   --public-danger-strong: #b42318;
   --public-danger-soft: rgba(251, 113, 133, 0.1);
   --public-danger-text: #fda4af;
-  --public-header-bg: rgba(20, 17, 31, 0.82);
+  --public-header-bg: rgba(30, 25, 48, 0.82);
   --public-header-border: rgba(124, 92, 255, 0.22);
   --public-glow: rgba(124, 92, 255, 0.18);
   --public-shadow-card: 0 24px 60px -34px rgba(0, 0, 0, 0.9);
   --public-shadow-primary: 0 24px 48px -28px rgba(67, 56, 202, 0.65);
+  --public-gradient-purple: rgba(124, 92, 255, 0.24);
+  --public-gradient-mid: rgba(96, 64, 220, 0.18);
+  --public-gradient-end: rgba(76, 38, 160, 0.20);
+  --public-card-bg: rgba(24, 19, 40, 0.72);
 }
+

@@ -1752,3 +1752,120 @@ html:has(.landing) {
   margin-left: auto;
   margin-right: auto;
 }
+
+// Subtle purple → blue → teal landing background.
+.landing {
+  background:
+    linear-gradient(
+      115deg,
+      var(--public-gradient-purple) 0%,
+      var(--public-gradient-mid) 55%,
+      var(--public-gradient-end) 100%
+    ),
+    radial-gradient(circle at 15% 0%, var(--public-glow), transparent 35%),
+    radial-gradient(circle at 95% 10%, var(--public-sky-glow-soft), transparent 30%),
+    var(--public-bg);
+}
+
+// Glass cards over a localized hero gradient.
+.landing {
+  position: relative;
+  isolation: isolate;
+  background: var(--public-bg);
+}
+
+.landing::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 0;
+  height: 960px;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    var(--public-gradient-purple) 0%,
+    var(--public-gradient-mid) 55%,
+    var(--public-gradient-end) 100%
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.7) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.7) 55%, transparent 100%);
+}
+
+.landing > * {
+  position: relative;
+  z-index: 1;
+}
+
+.landing__hero-card,
+.landing__feature,
+.landing__step,
+.landing__audience,
+.landing__contact,
+.landing__faq-item,
+.landing__tools {
+  background: var(--public-card-bg);
+  border-color: var(--public-card-border);
+  backdrop-filter: blur(12px);
+}
+
+.landing__tool-icon {
+  align-self: center;
+  margin-top: 0;
+}
+
+.landing__tools {
+  padding: 30px 22px;
+}
+
+.landing__features {
+  margin-top: 24px;
+}
+
+.landing__tools,
+.landing__features {
+  margin-top: 56px;
+}
+
+.landing__tool-field--weight .input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.landing__tool-field--weight .input::-webkit-outer-spin-button,
+.landing__tool-field--weight .input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+// Public request form uses the same dark palette as the landing.
+.public-page {
+  --color-bg: var(--public-bg);
+  --color-text: var(--public-text);
+  --color-text-muted: var(--public-text-muted);
+  --color-text-subtle: var(--public-text-subtle);
+  --color-surface: var(--public-surface);
+  --color-surface-2: var(--public-surface-2);
+  --color-border: var(--public-border);
+  --color-border-strong: var(--public-border-strong);
+  --color-primary: var(--public-primary);
+  --color-primary-strong: var(--public-primary-strong);
+  --color-primary-hover: var(--public-primary-hover);
+  --color-primary-soft: var(--public-primary-soft);
+  --color-primary-contrast: var(--public-white);
+  --color-danger: var(--public-danger);
+  --color-danger-text: var(--public-danger-text);
+  --color-danger-soft: var(--public-danger-soft);
+  --color-bg-glow-1: var(--public-glow);
+
+  color: var(--public-text);
+  background:
+    radial-gradient(circle at 50% 0%, var(--public-glow), transparent 45%),
+    var(--public-bg);
+}
+
+.public-page .public-card {
+  background: var(--public-card-bg);
+  border-color: var(--public-card-border);
+  box-shadow: var(--public-shadow-card);
+  backdrop-filter: blur(12px);
+}
