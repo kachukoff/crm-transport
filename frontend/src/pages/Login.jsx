@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 
@@ -70,6 +70,9 @@ export default function Login() {
             {t('auth.submit')}
           </button>
         </form>
+        <div className="login-card__footer">
+          {t('auth.noAccount')} <Link to="/register">{t('auth.registerLink')}</Link>
+        </div>
       </div>
     </div>
   );

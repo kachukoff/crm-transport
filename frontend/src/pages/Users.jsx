@@ -218,8 +218,12 @@ function Users() {
                     </span>
                   </td>
                   <td>
-                    <span className={`badge ${u.is_active ? 'badge--success' : 'badge--neutral'}`}>
-                      {u.is_active ? t('statuses.user.active') : t('statuses.user.blocked')}
+                    <span className={`badge ${!u.is_approved ? 'badge--neutral' : u.is_active ? 'badge--success' : 'badge--danger'}`}>
+                      {!u.is_approved
+                        ? t('statuses.user.pending')
+                        : u.is_active
+                          ? t('statuses.user.active')
+                          : t('statuses.user.blocked')}
                     </span>
                   </td>
                 </tr>

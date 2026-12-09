@@ -4,7 +4,7 @@ from sqlalchemy import select
 from typing import Optional
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserLogin, PasswordChange, UserResponse
+from app.schemas.user import UserLogin, PasswordChange, UserRegister, UserResponse
 from app.security import hash_password, verify_password
 from app.auth import create_session, get_user_id_by_token, delete_session
 from app.dependencies import get_current_user
@@ -25,6 +25,12 @@ async def login(
   if not user or not verify_password(data.password, user.password_hash):
     raise HTTPException(status_code=401, detail="Неверный email или пароль")
 
+  if not user.is_approved:
+      raise HTTPException(
+          status_code=403,
+          detail="Аккаунт ожидает подтверждения администратора",
+      )
+
   if not user.is_active:
       raise HTTPException(status_code=403, detail="Пользователь заблокирован")
 
@@ -41,6 +47,26 @@ async def login(
   )
 
   return user
+
+
+@router.post("/register", response_model=UserResponse, status_code=201)
+async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == data.email))
+    if result.scalar_one_or_none() is not None:
+        raise HTTPException(status_code=400, detail="Email уже зарегистрирован")
+
+    user = User(
+        email=data.email,
+        full_name=data.full_name.strip(),
+        role="manager",
+        is_active=False,
+        is_approved=False,
+        password_hash=hash_password(data.password),
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
 
 
 @router.post("/logout")

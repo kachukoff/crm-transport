@@ -24,6 +24,7 @@ function UserDetail() {
     full_name: '',
     role: 'manager',
     is_active: true,
+    is_approved: false,
   });
 
   useEffect(() => {
@@ -32,6 +33,7 @@ function UserDetail() {
         full_name: user.full_name || '',
         role: user.role || 'manager',
         is_active: user.is_active !== undefined ? user.is_active : true,
+        is_approved: user.is_approved !== undefined ? user.is_approved : true,
       });
     }
   }, [user]);
@@ -107,8 +109,12 @@ function UserDetail() {
           <div className="profile__row">
             <div className="profile__label">{t('userDetail.status')}</div>
             <div className="profile__value">
-              <span className={`badge ${user.is_active ? 'badge--success' : 'badge--neutral'}`}>
-                {user.is_active ? t('statuses.user.active') : t('statuses.user.blocked')}
+              <span className={`badge ${!user.is_approved ? 'badge--neutral' : user.is_active ? 'badge--success' : 'badge--danger'}`}>
+                {!user.is_approved
+                  ? t('statuses.user.pending')
+                  : user.is_active
+                    ? t('statuses.user.active')
+                    : t('statuses.user.blocked')}
               </span>
             </div>
           </div>
@@ -134,6 +140,16 @@ function UserDetail() {
               <option value="manager">{t('roles.manager')}</option>
               <option value="driver">{t('roles.driver')}</option>
             </select>
+          </div>
+          <div className="form-group">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={formData.is_approved}
+                onChange={(e) => setFormData({ ...formData, is_approved: e.target.checked })}
+              />
+              {t('userDetail.approved')}
+            </label>
           </div>
           <div className="form-group">
             <label className="checkbox">

@@ -102,6 +102,7 @@ class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     role: Optional[str] = None
     is_active: Optional[bool] = None
+    is_approved: Optional[bool] = None
 
 
 @router.patch("/{user_id}", response_model=UserResponse, dependencies=[Depends(require_admin)])

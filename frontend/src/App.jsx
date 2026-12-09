@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Login from './pages/Login.jsx'
+import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx'
 import Drivers from './pages/Drivers.jsx'
 import Orders from './pages/Orders.jsx'
@@ -26,6 +27,7 @@ function App() {
       <Route path="/welcome" element={<Landing />} />
       <Route path="/request" element={<OrderRequest />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
       <Route path="/" element={
         <ProtectedRoute>

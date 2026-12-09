@@ -6,7 +6,11 @@ const handleResponse = async (response) => {
     let errorMessage = `Ошибка ${response.status}`;
     try {
       const errorData = await response.json();
-      if (errorData.detail) {
+      if (Array.isArray(errorData.detail)) {
+        errorMessage = errorData.detail
+          .map((item) => item.msg || String(item))
+          .join('; ');
+      } else if (errorData.detail) {
         errorMessage = errorData.detail;
       }
     } catch (e) {
