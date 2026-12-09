@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.database import engine, Base
 from app import models
-from app.routers import users, clients, drivers, vehicles, pricing, routes, orders, dashboard, auth
+from app.routers import users, clients, drivers, vehicles, pricing, routes, orders, dashboard, auth, order_requests
 
 
 @asynccontextmanager
@@ -25,6 +25,8 @@ app.include_router(routes.router)
 app.include_router(orders.router)
 app.include_router(dashboard.router)
 app.include_router(auth.router)
+app.include_router(order_requests.router)
+app.include_router(order_requests.public_router)
 
 @app.get("/health")
 async def health_check():

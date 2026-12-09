@@ -16,10 +16,15 @@ import DriverDetail from './pages/DriverDetail.jsx';
 import VehicleDetail from './pages/VehicleDetail.jsx';
 import PricingDetail from './pages/PricingDetail.jsx';
 import UserDetail from './pages/UserDetail.jsx';
+import Landing from './pages/Landing.jsx';
+import OrderRequest from './pages/OrderRequest.jsx';
+import OrderRequests from './pages/OrderRequests.jsx';
 
 function App() {
   return (
     <Routes>
+      <Route path="/welcome" element={<Landing />} />
+      <Route path="/request" element={<OrderRequest />} />
       <Route path="/login" element={<Login />} />
 
       <Route path="/" element={
@@ -39,6 +44,12 @@ function App() {
           <Layout title="Заказ"><OrderDetail /></Layout>
         </ProtectedRoute>
       } />
+      <Route path="/order-requests" element={
+        <ProtectedRoute roles={['admin', 'manager']}>
+          <Layout title="Заявки"><OrderRequests /></Layout>
+        </ProtectedRoute>
+      } />
+
 
       <Route path="/clients" element={
         <ProtectedRoute roles={['admin', 'manager']}>

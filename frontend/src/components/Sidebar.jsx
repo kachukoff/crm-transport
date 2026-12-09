@@ -66,6 +66,21 @@ function Sidebar() {
 
         {isStaff && (
           <>
+        {isStaff && (
+          <NavLink
+            to="/order-requests"
+            className={navLinkClass}
+            data-tooltip={t('sidebar.requests')}
+            aria-label={t('sidebar.requests')}
+          >
+            <svg className="sidebar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 4h16v16H4z" />
+              <path d="M8 9h8M8 13h8M8 17h5" />
+            </svg>
+            <span>{t('sidebar.requests')}</span>
+          </NavLink>
+        )}
+
         <NavLink
           to="/clients"
           className={navLinkClass}

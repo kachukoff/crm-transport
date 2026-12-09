@@ -1,0 +1,47 @@
+// Public landing palette. Kept separate from the CRM theme so the public
+// marketing page always stays dark regardless of the user's saved theme.
+:root {
+  --public-white: #ffffff;
+  --public-hero-start: #18142a;
+  --public-hero-border: #30274c;
+  --public-card-border: #28213d;
+  --public-row-alt: #14121f;
+  --public-contact-border: #2d2744;
+  --public-footer-bg: #0a0811;
+  --public-footer-border: #1d182c;
+  --public-cta-start: #6d4df2;
+  --public-cta-text-muted: rgba(255, 255, 255, 0.78);
+  --public-danger-border: rgba(251, 113, 133, 0.16);
+  --public-route-ring: rgba(124, 92, 255, 0.18);
+  --public-sky-glow: rgba(56, 189, 248, 0.1);
+  --public-sky-glow-soft: rgba(56, 189, 248, 0.08);
+  --public-pain-text: #c8bfe0;
+  --public-step-num: #c4b5fd;
+  --public-audience-text: #e7e1f7;
+  --public-bg: #0c0a15;
+  --public-surface: #14111f;
+  --public-surface-2: #1b1729;
+  --public-surface-raised: #1a1628;
+  --public-surface-deep: #12101b;
+  --public-text: #f4f1ff;
+  --public-text-muted: #9d94b8;
+  --public-text-subtle: #746b8d;
+  --public-border: #2a233d;
+  --public-border-strong: #3e3458;
+  --public-primary: #7c5cff;
+  --public-primary-strong: #5b4bdb;
+  --public-primary-hover: #8b6fff;
+  --public-primary-soft: rgba(124, 92, 255, 0.14);
+  --public-accent: #a78bfa;
+  --public-success: #2dd4bf;
+  --public-success-soft: rgba(45, 212, 191, 0.12);
+  --public-danger: #fb7185;
+  --public-danger-strong: #b42318;
+  --public-danger-soft: rgba(251, 113, 133, 0.1);
+  --public-danger-text: #fda4af;
+  --public-header-bg: rgba(20, 17, 31, 0.82);
+  --public-header-border: rgba(124, 92, 255, 0.22);
+  --public-glow: rgba(124, 92, 255, 0.18);
+  --public-shadow-card: 0 24px 60px -34px rgba(0, 0, 0, 0.9);
+  --public-shadow-primary: 0 24px 48px -28px rgba(67, 56, 202, 0.65);
+}
