@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.database import engine, Base
+from app.middleware.session import SessionMiddleware
 from app import models
 from app.routers import users, clients, drivers, vehicles, pricing, routes, orders, dashboard, auth, order_requests
 
@@ -14,6 +15,8 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+app.add_middleware(SessionMiddleware)
 
 # Подключаем роуты
 app.include_router(users.router)
