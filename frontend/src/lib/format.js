@@ -41,6 +41,8 @@ export function formatCurrency(value, locale = 'ru', options = {}) {
 }
 
 export function formatNumber(value, locale = 'ru') {
+  if (value === null || value === undefined || value === '') return EMPTY;
+
   const number = Number(value);
   if (Number.isNaN(number)) return EMPTY;
 
