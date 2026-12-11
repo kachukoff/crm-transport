@@ -11,8 +11,13 @@ from app.dependencies import require_admin
 router = APIRouter(prefix="/pricing", tags=["pricing"])
 
 
-@router.post("/", response_model=PricingRuleResponse, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_admin)])
+@router.post(
+    "/", 
+    response_model=PricingRuleResponse, 
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)]
+)
+
 async def create_pricing(pricing: PricingRuleCreate, db: AsyncSession = Depends(get_db)):
     db_pricing = PricingRule(**pricing.model_dump())
     db.add(db_pricing)
@@ -21,7 +26,12 @@ async def create_pricing(pricing: PricingRuleCreate, db: AsyncSession = Depends(
     return db_pricing
 
 
-@router.get("/", response_model=PricingRuleListResponse)
+@router.get(
+    "/", 
+    response_model=PricingRuleListResponse,
+    dependencies=[Depends(require_admin)]
+)
+
 async def get_pricings(
     search: str | None = Query(None, max_length=100),
     vehicle_type: str | None = Query(None, alias="type"),
@@ -86,14 +96,18 @@ async def get_pricings(
     )
 
 
-@router.get("/{pricing_id}", response_model=PricingRuleResponse)
+@router.get(
+    "/{pricing_id}", 
+    response_model=PricingRuleResponse,
+    dependencies=[Depends(require_admin)]
+)
+
 async def get_pricing(pricing_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(PricingRule).where(PricingRule.id == pricing_id))
     db_pricing = result.scalar_one_or_none()
     if db_pricing is None:
         raise HTTPException(status_code=404, detail="Pricing rule not found")
     return db_pricing
-
 
 class PricingUpdate(BaseModel):
     vehicle_type: Optional[str] = None
@@ -102,8 +116,12 @@ class PricingUpdate(BaseModel):
     price_per_kg: Optional[float] = None
 
 
-@router.patch("/{pricing_id}", response_model=PricingRuleResponse,
-              dependencies=[Depends(require_admin)])
+@router.patch(
+    "/{pricing_id}", 
+    response_model=PricingRuleResponse,
+    dependencies=[Depends(require_admin)]
+)
+
 async def update_pricing(pricing_id: int, data: PricingUpdate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(PricingRule).where(PricingRule.id == pricing_id))
     db_pricing = result.scalar_one_or_none()
@@ -118,8 +136,12 @@ async def update_pricing(pricing_id: int, data: PricingUpdate, db: AsyncSession 
     return db_pricing
 
 
-@router.delete("/{pricing_id}", status_code=status.HTTP_204_NO_CONTENT,
-               dependencies=[Depends(require_admin)])
+@router.delete(
+    "/{pricing_id}", 
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)]
+)
+
 async def delete_pricing(pricing_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(PricingRule).where(PricingRule.id == pricing_id))
     db_pricing = result.scalar_one_or_none()

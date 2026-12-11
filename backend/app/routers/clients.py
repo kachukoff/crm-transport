@@ -12,8 +12,12 @@ from app.dependencies import require_staff
 router = APIRouter(prefix="/clients", tags=["clients"])
 
 
-@router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_staff)])
+@router.post(
+    "/", 
+    response_model=ClientResponse, 
+    status_code=status.HTTP_201_CREATED,
+)
+
 async def create_client(client: ClientCreate, db: AsyncSession = Depends(get_db)):
     db_client = Client(**client.model_dump())
     db.add(db_client)
@@ -22,7 +26,12 @@ async def create_client(client: ClientCreate, db: AsyncSession = Depends(get_db)
     return db_client
 
 
-@router.get("/", response_model=ClientListResponse)
+@router.get(
+    "/", 
+    response_model=ClientListResponse,
+    dependencies=[Depends(require_staff)],
+)
+
 async def get_clients(
     search: str | None = Query(None, max_length=100),
     client_type: str | None = Query(None, alias="type"),
@@ -79,7 +88,12 @@ async def get_clients(
     )
 
 
-@router.get("/{client_id}", response_model=ClientResponse)
+@router.get(
+    "/{client_id}", 
+    response_model=ClientResponse,
+    dependencies=[Depends(require_staff)],
+)
+
 async def get_single_client(client_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Client).where(Client.id == client_id))
     db_client = result.scalar_one_or_none()
@@ -98,8 +112,12 @@ class ClientUpdate(BaseModel):
     address: Optional[str] = None
 
 
-@router.patch("/{client_id}", response_model=ClientResponse,
-              dependencies=[Depends(require_staff)])
+@router.patch(
+    "/{client_id}", 
+    response_model=ClientResponse,
+    dependencies=[Depends(require_staff)]
+)
+
 async def update_client(client_id: int, data: ClientUpdate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Client).where(Client.id == client_id))
     db_client = result.scalar_one_or_none()
@@ -115,8 +133,12 @@ async def update_client(client_id: int, data: ClientUpdate, db: AsyncSession = D
     return db_client
 
 
-@router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT,
-               dependencies=[Depends(require_staff)])
+@router.delete(
+    "/{client_id}", 
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)]
+)
+
 async def delete_client(client_id: int, db: AsyncSession = Depends(get_db)):
     # 1. Проверяем, есть ли у клиента заказы
     result = await db.execute(select(func.count(Order.id)).where(Order.client_id == client_id))

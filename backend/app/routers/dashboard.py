@@ -12,13 +12,18 @@ from app.models.order import Order
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.schemas.order import OrderResponse
+from app.dependencies import require_staff
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 COMPLETED_STATUSES = {"delivered", "completed"}
 
 
-@router.get("/summary")
+@router.get(
+    "/summary",
+    dependencies=[Depends(require_staff)]
+)
+
 async def get_dashboard_summary(db: AsyncSession = Depends(get_db)):
     active_orders = await db.execute(
         select(func.count(Order.id)).where(

@@ -12,7 +12,12 @@ from typing import Optional
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
+@router.post(
+    "/", response_model=UserResponse, 
+    status_code=status.HTTP_201_CREATED, 
+    dependencies=[Depends(require_admin)]
+)
+
 async def create_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == user.email))
     if result.scalar_one_or_none():
@@ -32,7 +37,12 @@ async def create_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
     return db_user
 
 
-@router.get("/", response_model=UserListResponse)
+@router.get(
+    "/", 
+    response_model=UserListResponse,
+    dependencies=[Depends(require_admin)],
+)
+
 async def get_users(
     search: str | None = Query(None, max_length=100),
     role: str | None = Query(None),
@@ -89,7 +99,12 @@ async def get_users(
     )
 
 
-@router.get("/{user_id}", response_model=UserResponse)
+@router.get(
+    "/{user_id}", 
+    response_model=UserResponse,
+    dependencies=[Depends(require_admin)],
+)
+
 async def get_user(user_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.id == user_id))
     db_user = result.scalar_one_or_none()
@@ -105,7 +120,12 @@ class UserUpdate(BaseModel):
     is_approved: Optional[bool] = None
 
 
-@router.patch("/{user_id}", response_model=UserResponse, dependencies=[Depends(require_admin)])
+@router.patch(
+    "/{user_id}", 
+    response_model=UserResponse, 
+    dependencies=[Depends(require_admin)]
+)
+
 async def update_user(user_id: int, data: UserUpdate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.id == user_id))
     db_user = result.scalar_one_or_none()
@@ -120,7 +140,12 @@ async def update_user(user_id: int, data: UserUpdate, db: AsyncSession = Depends
     return db_user
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
+@router.delete(
+    "/{user_id}", 
+    status_code=status.HTTP_204_NO_CONTENT, 
+    dependencies=[Depends(require_admin)]
+)
+
 async def delete_user(user_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.id == user_id))
     db_user = result.scalar_one_or_none()
